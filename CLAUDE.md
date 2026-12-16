@@ -7,6 +7,7 @@
 - **Automation:** when a task is likely to repeat, capture it once as a script in `scripts/` or a skill in `.claude/skills/`. Prefer deterministic scripts over agent skills.
 - **Tools:** use established, industry-standard tools and libraries before building your own.
 - **Design:** build for the problem in front of you (YAGNI). Save up-front scalability thinking for *one-way doors*, decisions that are expensive to reverse, such as data models, storage, public interfaces and external contracts. Record those decisions as ADRs in the wiki.
+- **Sources:** when discussing a decision, back each option with high-trust sources the user can read: official docs, specs and RFCs, vendor engineering blogs, or well-regarded books and papers. Link only to pages you have actually opened and confirmed. Carry the sources into any ADR the decision produces.
 
 ## Documentation
 
