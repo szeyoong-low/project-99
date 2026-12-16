@@ -1,0 +1,28 @@
+# project-99
+
+## Ground rules
+
+- **Git:** agents may commit, but must never push. This applies to this repo and to the `project-99.wiki/` submodule. Pushing is always done by a human.
+- **Testing:** work test-first (TDD), and keep the tests *lean*. Write unit tests, plus a few basic integration tests for only the most essential behaviour. Use the ecosystem's standard test runner with its default setup.
+- **Automation:** when a task is likely to repeat, capture it once as a script in `scripts/` or a skill in `.claude/skills/`. Prefer deterministic scripts over agent skills.
+- **Tools:** use established, industry-standard tools and libraries before building your own.
+- **Design:** build for the problem in front of you (YAGNI). Save up-front scalability thinking for *one-way doors*, decisions that are expensive to reverse, such as data models, storage, public interfaces and external contracts. Record those decisions as ADRs in the wiki.
+
+## Documentation
+
+- **Domain and architecture docs** (glossary, project context, ADRs, architecture overviews) live in the GitHub wiki, cloned as the `project-99.wiki/` submodule, and are committed there separately from code. Write them as flat, Title-case, hyphenated pages in `project-99.wiki/`.
+- **Agent steering** (`CLAUDE.md`, `docs/agents/`) lives in this repo. Don't put it in the wiki.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues for `szeyoong-low/project-99` using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Uses the five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context, in the wiki: use `project-99.wiki/Glossary.md` in place of a root `GLOSSARY.md`, and `project-99.wiki/ADR-NNNN-slug.md` in place of `docs/adr/`. See `docs/agents/domain.md`.
