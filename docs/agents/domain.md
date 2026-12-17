@@ -33,9 +33,10 @@ project-99/
 │   ├── Home.md
 │   ├── Context.md
 │   ├── Glossary.md
-│   ├── ADR-0001-event-sourced-orders.md
-│   ├── ADR-0002-postgres-for-write-model.md
-│   └── <Architecture-overview>.md
+│   ├── Observability-service.md
+│   ├── ADR-0001-Prometheus-blackbox-and-grafana.md
+│   ├── ADR-0002-Service-label.md
+│   └── ADR-NNNN-<Title-case-slug>.md
 └── src/
 ```
 
@@ -49,7 +50,7 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
-> _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+> _Contradicts ADR-0002 (Service label), but worth reopening because…_
 
 ## Committing
 

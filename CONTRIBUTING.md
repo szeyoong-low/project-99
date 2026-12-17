@@ -30,7 +30,7 @@ To skip the hook for one push, run `LEFTHOOK=0 git push`.
 
 1. Install the plugin for [Matt Pocock's skills](https://github.com/mattpocock/skills). **DO NOT** run `/setup-matt-pocock-skills`.
 
-2. If not using Claude Code, run `cp CLAUD.md AGENTS.md`.
+2. If not using Claude Code, run `cp CLAUDE.md AGENTS.md`.
 
 ### Linting
 
