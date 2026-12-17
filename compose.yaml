@@ -1,3 +1,6 @@
+# Pre: must first authenticate to container registry via `docker login dhi.io`
+# Pre: must supply environment variables through `.env` file
+
 name: project-99
 
 services:
