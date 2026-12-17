@@ -1,0 +1,28 @@
+modules:
+  http_gitlab:
+    prober: http
+    timeout: 10s
+    http: &http_defaults
+      valid_status_codes: [200]
+      method: GET
+      follow_redirects: false
+      headers:
+        User-Agent: project-99
+      fail_if_body_not_matches_regexp:
+        - "<title>Sign in · GitLab</title>"
+
+  http_labts:
+    prober: http
+    timeout: 10s
+    http:
+      <<: *http_defaults
+      fail_if_body_not_matches_regexp:
+        - "<title>LabTS</title>"
+
+  http_scientia:
+    prober: http
+    timeout: 10s
+    http:
+      <<: *http_defaults
+      fail_if_body_not_matches_regexp:
+        - "<title>Scientia</title>"
