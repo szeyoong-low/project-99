@@ -1,0 +1,11 @@
+# Git hooks, managed by lefthook: https://lefthook.dev/
+# Install the hooks once per clone with `lefthook install`.
+
+pre-push:
+  # Run the jobs in order, and stop at the first failure.
+  piped: true
+  jobs:
+    - name: check-config
+      run: scripts/check-config.sh
+    - name: run-tests
+      run: scripts/run-tests.sh

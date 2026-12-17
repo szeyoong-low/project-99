@@ -1,0 +1,36 @@
+# Pre: must first authenticate to container registry via `docker login dhi.io`
+# Pre: must supply environment variables through `.env` file
+
+name: project-99
+
+services:
+  prometheus:
+    image: dhi.io/prometheus:3.17.0@sha256:187fe25def08739cb51d06fe48de208d757d2d70f8b12a49abe72be2a1a05e38
+    command:
+      [
+        "--config.file=/etc/prometheus/prometheus.yml",
+        "--storage.tsdb.path=/var/prometheus",
+        "--storage.tsdb.retention.time=90d",
+      ]
+    ports:
+      - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"
+    volumes:
+      - ./src/prometheus:/etc/prometheus:ro
+      - prometheus-data:/var/prometheus
+
+  blackbox:
+    image: dhi.io/blackbox-exporter:0.30.0@sha256:de9c85456deb9eacbad258e61e20d7b40cdb60fdb889d8784cf91bc94b5fec3a
+    volumes:
+      - ./src/blackbox:/etc/blackbox_exporter:ro
+
+  bats:
+    image: bats/bats:1.14.0@sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f
+    profiles: [test]
+    volumes:
+      - ./test:/test:ro
+    # Pass args to entrypoint. Given a directory, Bats runs every
+    # .bats file inside
+    command: /test
+
+volumes:
+  prometheus-data:
