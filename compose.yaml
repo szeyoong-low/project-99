@@ -7,7 +7,7 @@ services:
   prometheus:
     image: dhi.io/prometheus:3.17.0@sha256:187fe25def08739cb51d06fe48de208d757d2d70f8b12a49abe72be2a1a05e38
     ports:
-      - "${HOST_IP}:${PROMETHEUS_PORT}:9090"
+      - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"
     volumes:
       - ./src/prometheus:/etc/prometheus:ro
       - prometheus-data:/var/prometheus
@@ -15,7 +15,7 @@ services:
   blackbox:
     image: dhi.io/blackbox-exporter:0.30.0@sha256:de9c85456deb9eacbad258e61e20d7b40cdb60fdb889d8784cf91bc94b5fec3a
     ports:
-      - "${HOST_IP}:${BLACKBOX_PORT}:9115"
+      - "${HOST_IP:?}:${BLACKBOX_PORT:?}:9115"
     volumes:
       - ./src/blackbox:/etc/blackbox_exporter:ro
 
