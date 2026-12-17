@@ -1,6 +1,6 @@
 # Project 99
 
-A grassroots movement to help Imperial Computing achieve enterprise-grade site reliability.
+A grassroots initiative to help Imperial Computing achieve enterprise-grade site reliability.
 
 ## Problem statement
 
@@ -33,6 +33,8 @@ The following are a subset of the problems I observed, on which I have acheived 
 ## Proposed solutions
 
 ### Phase 1: Monitoring and observability
+
+Read about the design and implementation details [here](https://github.com/szeyoong-low/project-99/wiki).
 
 - Publish site reliability metrics such as the uptime of key services.
 
