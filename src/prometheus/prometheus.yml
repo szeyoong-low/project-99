@@ -16,6 +16,18 @@ scrape_configs:
           # stored series are job and instance.
           __param_module: http_gitlab
 
+      - targets:
+          - https://teaching.doc.ic.ac.uk/labts/users/sign_in
+        labels:
+          service: labts
+          __param_module: http_labts
+
+      - targets:
+          - https://scientia.doc.ic.ac.uk/
+        labels:
+          service: scientia
+          __param_module: http_scientia
+
     # Rules applied to each target before scraping.
     relabel_configs:
       - source_labels: [__address__]
