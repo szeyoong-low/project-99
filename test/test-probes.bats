@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Integration tests for the probing stack.
-# Run with src/scripts/run-tests.sh, which starts the stack and runs Bats
+# Run with scripts/run-tests.sh, which starts the stack and runs Bats
 # in a container on the Compose network.
 
 PROMETHEUS_URL=http://prometheus:9090
