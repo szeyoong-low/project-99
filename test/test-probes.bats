@@ -3,7 +3,8 @@
 # Run with scripts/run-tests.sh, which starts the stack and runs Bats
 # in a container on the Compose network.
 
-PROMETHEUS_URL=http://prometheus:9090
+load test_helper
+
 BLACKBOX_URL=http://blackbox:9115
 # The scrape interval is 1m, so the first scrape can take up to a minute.
 TIMEOUT_SECONDS=90
