@@ -4,6 +4,7 @@
 # in a container on the Compose network.
 
 PROMETHEUS_URL=http://prometheus:9090
+BLACKBOX_URL=http://blackbox:9115
 # The scrape interval is 1m, so the first scrape can take up to a minute.
 TIMEOUT_SECONDS=90
 POLL_INTERVAL_SECONDS=2
@@ -37,4 +38,26 @@ has_probe_series() {
 
 @test "scientia has a probe_success series" {
   has_probe_series scientia
+}
+
+# Probes the target with the real http_gitlab module and prints Blackbox's
+# metrics. Prometheus's own endpoints serve as fixtures for failing Probes.
+probe_with_gitlab_module() {
+  wget -qO- "$BLACKBOX_URL/probe?module=http_gitlab&target=$1"
+}
+
+# Each failure test also asserts the cause, because probe_success 0 alone
+# would also pass on a DNS error, a wrong module name or Blackbox being down.
+@test "a redirect is Downtime, not followed" {
+  run probe_with_gitlab_module "$PROMETHEUS_URL/"
+  [ "$status" -eq 0 ]
+  grep -qx 'probe_success 0' <<<"$output"
+  grep -qx 'probe_http_status_code 302' <<<"$output"
+}
+
+@test "a 200 without the expected text is Downtime" {
+  run probe_with_gitlab_module "$PROMETHEUS_URL/-/healthy"
+  [ "$status" -eq 0 ]
+  grep -qx 'probe_success 0' <<<"$output"
+  grep -qx 'probe_failed_due_to_regex 1' <<<"$output"
 }
