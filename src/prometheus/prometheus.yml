@@ -3,7 +3,24 @@ global:
   scrape_timeout: 15s
 
 scrape_configs:
-  - job_name: "blackbox"
+  - job_name: blackbox-probe
+    metrics_path: /probe
 
     static_configs:
-      - targets: ["localhost:9115"]
+      - targets:
+          - https://gitlab.doc.ic.ac.uk/users/sign_in
+        labels:
+          service: gitlab
+          # __param_<name> is added to scrape URL as a query param
+          # Dropped after relabelling. The only other labels in the
+          # stored series are job and instance.
+          __param_module: http_gitlab
+
+    # Rules applied to each target before scraping.
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance # Service URL
+      - target_label: __address__ # Initially the one set in static_configs
+        replacement: blackbox:9115
