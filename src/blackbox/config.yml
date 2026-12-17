@@ -1,5 +1,5 @@
 modules:
-  http_gitlab:
+  http_gitlab: &http_module
     prober: http
     timeout: 10s
     http: &http_defaults
@@ -11,16 +11,14 @@ modules:
         - "<title>Sign in · GitLab</title>"
 
   http_labts:
-    prober: http
-    timeout: 10s
+    <<: *http_module
     http:
       <<: *http_defaults
       fail_if_body_not_matches_regexp:
         - "<title>LabTS</title>"
 
   http_scientia:
-    prober: http
-    timeout: 10s
+    <<: *http_module
     http:
       <<: *http_defaults
       fail_if_body_not_matches_regexp:
