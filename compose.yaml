@@ -10,7 +10,7 @@ services:
       [
         "--config.file=/etc/prometheus/prometheus.yml",
         "--storage.tsdb.path=/var/prometheus",
-        --storage.tsdb.retention.time=90d,
+        "--storage.tsdb.retention.time=90d",
       ]
     ports:
       - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"
