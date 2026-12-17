@@ -20,8 +20,6 @@ services:
 
   blackbox:
     image: dhi.io/blackbox-exporter:0.30.0@sha256:de9c85456deb9eacbad258e61e20d7b40cdb60fdb889d8784cf91bc94b5fec3a
-    ports:
-      - "${HOST_IP:?}:${BLACKBOX_PORT:?}:9115"
     volumes:
       - ./src/blackbox:/etc/blackbox_exporter:ro
 
