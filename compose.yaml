@@ -23,6 +23,19 @@ services:
     volumes:
       - ./src/blackbox:/etc/blackbox_exporter:ro
 
+  grafana:
+    image: dhi.io/grafana:13.3@sha256:3cad220a6f4cf6fc7be25f47a48f4d13ef2acb46bb24a4394e9358e77458a209
+    ports:
+      - "${HOST_IP:?}:${GRAFANA_PORT:?}:3000"
+    volumes:
+      - ./src/grafana/provisioning:/etc/grafana/provisioning:ro
+      # No Docker volume: Every recreate starts from the files alone.
+      # Unexported UI saves are lost on any recreate.
+      # Credentials come from config, never from tokens created in the UI.
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Editor
+
   bats:
     image: bats/bats:1.14.0@sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f
     profiles: [test]
