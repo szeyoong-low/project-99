@@ -2,15 +2,15 @@ apiVersion: 1
 
 providers:
   # <string> an unique provider name. Required
-  - name: 'local-files'
+  - name: "local-files"
     # <int> Org id. Default to 1
     orgId: 1
     # <string> name of the dashboard folder.
     # Must unset to use `foldersFromFilesStructure`
-    folder: ''
+    folder: ""
     # <string> folder UID. will be automatically generated if not specified
     # Must unset to use `foldersFromFilesStructure`
-    folderUid: ''
+    folderUid: ""
     # <string> provider type. Default to 'file'
     type: file
     # <bool> disable dashboard deletion
