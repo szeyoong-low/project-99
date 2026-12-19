@@ -37,6 +37,12 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Editor
 
+  gcx:
+    image: grafana/gcx:v1.12.0@sha256:3b18d49834984f835ca342a2e73a18544c7cbbe9572621a082ac58d7843e7232
+    profiles: [export]
+    environment:
+      - GRAFANA_SERVER=${GRAFANA_SERVER:?}
+
   bats:
     image: bats/bats:1.14.0@sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f
     profiles: [test]
