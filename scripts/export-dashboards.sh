@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Export every dashboard from the running Grafana into OUT_DIR, as the files
-# that provisioning loads. Usage: export-dashboard.sh [out-dir]
+# that provisioning loads. Usage: export-dashboards.sh [out-dir]
 #
 # Pre: must be run from project root, with the stack up.
 
@@ -27,7 +27,7 @@ docker compose run --rm --no-deps \
 shopt -s nullglob
 files=("$HOST_STAGE"/dashboards.v2.dashboard.grafana.app/*.json)
 if ((${#files[@]} == 0)); then
-    echo "export-dashboard: gcx exported no dashboards" >&2
+    echo "export-dashboards: gcx exported no dashboards" >&2
     exit 1
 fi
 

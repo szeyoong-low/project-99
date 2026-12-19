@@ -26,7 +26,7 @@ To change a dashboard, follow *save → export → commit*:
 
 1. Edit the dashboard in the Grafana UI and save it.
 
-2. Run `./scripts/export-dashboard.sh` from the project root, with the stack up. It overwrites the files in `src/grafana/dashboards/` with what Grafana holds.
+2. Run `./scripts/export-dashboards.sh` from the project root, with the stack up. It overwrites the files in `src/grafana/dashboards/` with what Grafana holds.
 
 3. Check `git diff`, then commit.
 

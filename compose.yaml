@@ -46,7 +46,7 @@ services:
   # Here no file holds settings: the variables below are the whole config.
   # See https://grafana.com/docs/grafana/latest/ai-tools/grafana-cli/gcx/configuration/
   #
-  # Run by scripts/export-dashboard.sh, as the host user so that the exported
+  # Run by scripts/export-dashboards.sh, as the host user so that the exported
   # files are owned by them. That user has no account in the image, so:
   gcx:
     image: grafana/gcx:v1.12.0@sha256:3b18d49834984f835ca342a2e73a18544c7cbbe9572621a082ac58d7843e7232

@@ -19,5 +19,5 @@ docker compose run --rm bats
 
 EXPORT_DIR=$(mktemp -d)
 trap 'rm -rf "$EXPORT_DIR"' EXIT
-./scripts/export-dashboard.sh "$EXPORT_DIR"
+./scripts/export-dashboards.sh "$EXPORT_DIR"
 diff -r "$EXPORT_DIR" "./src/grafana/dashboards/"
