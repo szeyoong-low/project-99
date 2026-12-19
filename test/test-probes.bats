@@ -17,28 +17,25 @@ setup_file() {
   export SINCE DEADLINE
 }
 
-# Polls Prometheus until a probe_success series exists for the Service,
-# or the deadline passes. Checks that the series exists, not that it equals 1,
-# so the test doesn't fail when a Service is down.
+# Whether Prometheus has a probe_success series for the Service. Checks that
+# the series exists, not that it equals 1, so the test doesn't fail when a
+# Service is down.
 has_probe_series() {
   local service=$1
-  until wget -qO- "$PROMETHEUS_URL/api/v1/series?match[]=probe_success&start=$SINCE" |
-    grep -q "\"service\":\"$service\""; do
-    (($(date +%s) < DEADLINE)) || return 1
-    sleep "$POLL_INTERVAL_SECONDS"
-  done
+  wget -qO- "$PROMETHEUS_URL/api/v1/series?match[]=probe_success&start=$SINCE" |
+    grep -q "\"service\":\"$service\""
 }
 
 @test "gitlab has a probe_success series" {
-  has_probe_series gitlab
+  poll_until has_probe_series gitlab
 }
 
 @test "labts has a probe_success series" {
-  has_probe_series labts
+  poll_until has_probe_series labts
 }
 
 @test "scientia has a probe_success series" {
-  has_probe_series scientia
+  poll_until has_probe_series scientia
 }
 
 # Probes the target with the real http_gitlab module and prints Blackbox's

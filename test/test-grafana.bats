@@ -13,15 +13,14 @@ setup_file() {
   export DEADLINE
 }
 
+# Grafana takes about 11 s to start, so the tests poll until it reports
+# the data source as healthy.
 data_source_healthy() {
   local data_source=$1
-  until wget -qO- "$GRAFANA_URL/api/datasources/uid/$data_source/health" |
-    grep -q "\"status\":\"OK\""; do
-    (($(date +%s) < DEADLINE)) || return 1
-    sleep "$POLL_INTERVAL_SECONDS"
-  done
+  wget -qO- "$GRAFANA_URL/api/datasources/uid/$data_source/health" |
+    grep -q "\"status\":\"OK\""
 }
 
 @test "grafana connected to prometheus" {
-  data_source_healthy prometheus
+  poll_until data_source_healthy prometheus
 }
