@@ -9,7 +9,8 @@ TIMEOUT_SECONDS=90
 POLL_INTERVAL_SECONDS=5
 
 setup_file() {
-  export DEADLINE=$(($(date +%s) + TIMEOUT_SECONDS))
+  DEADLINE=$(($(date +%s) + TIMEOUT_SECONDS))
+  export DEADLINE
 }
 
 data_source_healthy() {

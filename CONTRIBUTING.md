@@ -14,7 +14,7 @@
 
 3. Run `docker compose up -d` from the project root. **DO NOT** run `docker compose down` with the `-v` flag.
 
-4. Open the dashboard at `http://<HOST_IP>:<GRAFANA_PORT>` (by default <http://127.0.0.1:3000>). There is no login: anyone who can reach that port can view and edit dashboards, so keep `HOST_IP` on localhost.
+4. Open the dashboard at `http://<HOST_IP>:<GRAFANA_PORT>/d/probes` (by default <http://127.0.0.1:3000/d/probes>). There is no login: anyone who can reach that port can view and edit dashboards, so keep `HOST_IP` on localhost.
 
 ## Development
 

@@ -30,7 +30,7 @@ services:
     volumes:
       - ./src/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./src/grafana/dashboards:/etc/grafana/dashboards:ro
-      # No Docker volume: Every recreate starts from the files alone.
+      # No Docker volume: every recreate starts from the files alone.
       # Unexported UI saves are lost on any recreate.
       # Credentials come from config, never from tokens created in the UI.
     environment:

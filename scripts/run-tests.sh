@@ -14,10 +14,10 @@ docker compose run --rm bats
 # Test Grafana dashboard exporting.
 #
 # Cannot be run as a bats test as the image does not have Docker.
-# Runs at the end so that the dashboard has been provisioned during Grafana's
-# integration test.
+# Runs after Bats, whose data source health check waits until Grafana is up,
+# so the dashboards have been provisioned by now.
 
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
-./scripts/export-dashboard.sh "$TMP"
-diff -r "$TMP" "./src/grafana/dashboards/"
+EXPORT_DIR=$(mktemp -d)
+trap 'rm -rf "$EXPORT_DIR"' EXIT
+./scripts/export-dashboard.sh "$EXPORT_DIR"
+diff -r "$EXPORT_DIR" "./src/grafana/dashboards/"
