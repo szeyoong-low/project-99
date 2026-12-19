@@ -14,7 +14,31 @@
 
 3. Run `docker compose up -d` from the project root. **DO NOT** run `docker compose down` with the `-v` flag.
 
+4. Open the dashboard at `http://<HOST_IP>:<GRAFANA_PORT>` (by default <http://127.0.0.1:3000>). There is no login: anyone who can reach that port can view and edit dashboards, so keep `HOST_IP` on localhost.
+
 ## Development
+
+### Dashboards
+
+The dashboard files in `src/grafana/dashboards/` are the source of truth. Grafana loads them on start and rescans them every 10 seconds. Its own database is only a scratch buffer.
+
+To change a dashboard, follow *save → export → commit*:
+
+1. Edit the dashboard in the Grafana UI and save it.
+
+2. Run `./scripts/export-dashboard.sh` from the project root, with the stack up. It overwrites the files in `src/grafana/dashboards/` with what Grafana holds.
+
+3. Check `git diff`, then commit.
+
+Export before anything recreates the Grafana container, because Grafana keeps no volume and **an unexported save is lost** on:
+
+- `./scripts/run-tests.sh` (and so the pre-push hook)
+- `docker compose down`
+- `docker compose up -d` after a change to `compose.yaml` or `.env`
+
+The dashboard files are always the export script's output. **Never hand-edit or reformat them**: the tests check that an export of the freshly provisioned dashboards matches the committed files byte for byte.
+
+If a dashboard file fails to load, Grafana keeps serving the last version that loaded and shows no error in the UI. Watch for errors with `docker compose logs -f grafana | grep provisioning.dashboard`.
 
 ### Git hooks
 
