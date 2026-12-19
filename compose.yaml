@@ -23,6 +23,51 @@ services:
     volumes:
       - ./src/blackbox:/etc/blackbox_exporter:ro
 
+  grafana:
+    image: dhi.io/grafana:13.3@sha256:3cad220a6f4cf6fc7be25f47a48f4d13ef2acb46bb24a4394e9358e77458a209
+    ports:
+      - "${HOST_IP:?}:${GRAFANA_PORT:?}:3000"
+    volumes:
+      - ./src/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./src/grafana/dashboards:/etc/grafana/dashboards:ro
+      # No Docker volume: every recreate starts from the files alone.
+      # Unexported UI saves are lost on any recreate.
+      # Credentials come from config, never from tokens created in the UI.
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Editor
+
+  # gcx merges every config file that exists, from lowest to highest priority:
+  #   1. system:     $XDG_CONFIG_DIRS/gcx/config.yaml
+  #   2. user:       $HOME/.config/gcx/config.yaml (created on every run)
+  #   3. repository: ./.gcx.yaml (current directory only)
+  # Environment variables then override the chosen context for that run only,
+  # and are never saved to a file.
+  # Here no file holds settings: the variables below are the whole config.
+  # See https://grafana.com/docs/grafana/latest/ai-tools/grafana-cli/gcx/configuration/
+  #
+  # Run by scripts/export-dashboards.sh, as the host user so that the exported
+  # files are owned by them. That user has no account in the image, so:
+  gcx:
+    image: grafana/gcx:v1.12.0@sha256:3b18d49834984f835ca342a2e73a18544c7cbbe9572621a082ac58d7843e7232
+    profiles: [export]
+    # gcx reads ./.gcx.yaml, and the image's /home/nonroot is private to its
+    # own user. /tmp is the only folder in the image anyone can write to.
+    working_dir: /tmp
+    environment:
+      # Docker would set HOME=/, where gcx can't create .config/gcx/.
+      - HOME=/tmp
+      # Fixed by the Compose network, not by the host, so not in .env.
+      # No credentials: anonymous Editor can read dashboards.
+      - GRAFANA_SERVER=http://grafana:3000
+      # Self-hosted Grafana needs an org; anonymous users are in org 1.
+      - GRAFANA_ORG_ID=1
+      - GCX_TELEMETRY=disabled
+
+  jq:
+    image: ghcr.io/jqlang/jq:1.8.1@sha256:4f34c6d23f4b1372ac789752cc955dc67c2ae177eb1b5860b75cdc5091ce6f91
+    profiles: [export]
+
   bats:
     image: bats/bats:1.14.0@sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f
     profiles: [test]
