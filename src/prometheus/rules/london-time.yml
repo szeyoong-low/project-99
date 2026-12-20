@@ -1,0 +1,58 @@
+groups:
+  - name: london-time
+    interval: 1m
+    rules:
+      # The UTC time, in seconds, at which the current London day began:
+      # 00:00 UTC on a GMT day, and 23:00 UTC the day before on a BST day.
+      #
+      # PromQL has no time zones, so this encodes the UK rule itself:
+      # BST runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on
+      # the last Sunday of October. Check it against `zdump -v Europe/London`.
+      #
+      # The rule is evaluated at two moments: 00:00 UTC today and
+      # 00:00 UTC tomorrow. BST is in force at 00:00 UTC on a date if:
+      #   - the month is April to September; or
+      #   - the month is March, and its last Sunday has passed; or
+      #   - the month is October, and its last Sunday hasn't passed.
+      # Both months have 31 days, so a date's last Sunday has passed if:
+      #   - the Sunday on or before it (day of month − day of week) falls on
+      #     the 25th or later; and
+      #   - the date is not that Sunday itself (the clocks change at 01:00).
+      # A day's offset is the same from 00:00 UTC to 01:00 UTC the next day,
+      # because the clocks only change at 01:00 UTC.
+      #
+      # Branch 1: from 23:00 UTC, if BST is in force at 00:00 UTC tomorrow,
+      # it's already tomorrow in London. The day began at 23:00 UTC today.
+      # Branch 2: otherwise the London date is today's UTC date. The day began
+      # at 00:00 UTC, or an hour earlier if BST was in force then.
+      #
+      # The day-of-month functions read their argument as a Unix time;
+      # with no argument, they read the evaluation time.
+      - record: london:day_start_timestamp_seconds
+        expr: |
+          (
+              vector(time() - time() % 86400 + 82800)
+            and hour() >= 23
+            and (
+                (month(vector(time() + 86400)) > bool 3) * (month(vector(time() + 86400)) < bool 10)
+              + (month(vector(time() + 86400)) == bool 3)
+                * (day_of_month(vector(time() + 86400)) - day_of_week(vector(time() + 86400)) >= bool 25)
+                * (day_of_week(vector(time() + 86400)) > bool 0)
+              + (month(vector(time() + 86400)) == bool 10)
+                * (1 - (day_of_month(vector(time() + 86400)) - day_of_week(vector(time() + 86400)) >= bool 25)
+                       * (day_of_week(vector(time() + 86400)) > bool 0))
+            ) == 1
+          )
+          or
+          (
+              vector(time() - time() % 86400)
+            - 3600 * (
+                (month() > bool 3) * (month() < bool 10)
+              + (month() == bool 3)
+                * (day_of_month() - day_of_week() >= bool 25)
+                * (day_of_week() > bool 0)
+              + (month() == bool 10)
+                * (1 - (day_of_month() - day_of_week() >= bool 25)
+                       * (day_of_week() > bool 0))
+            )
+          )
