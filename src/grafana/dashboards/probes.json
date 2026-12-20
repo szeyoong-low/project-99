@@ -24,9 +24,27 @@
             "version": "v0"
           }
         }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "enable": false,
+          "hide": false,
+          "iconColor": "text",
+          "name": "New annotation",
+          "query": {
+            "datasource": {
+              "name": "prometheus"
+            },
+            "group": "prometheus",
+            "kind": "DataQuery",
+            "spec": {},
+            "version": "v0"
+          }
+        }
       }
     ],
-    "cursorSync": "Off",
+    "cursorSync": "Tooltip",
     "editable": true,
     "elements": {
       "panel-1": {
@@ -288,10 +306,10 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum by (service) (\n  last_over_time(service_day:probe_success:count[1d1m] offset -1d1m)\n  and on(day)\n  count_values(\"day\", year() * 10000 + month() * 100 + day_of_month())\n)",
+                        "expr": "sum by (service) (\n  last_over_time(service_day:probe_success:mean[1d1m] offset -1d1m)\n  and on(day)\n  count_values(\"day\", year() * 10000 + month() * 100 + day_of_month())\n) * 100",
                         "instant": false,
                         "interval": "1d",
-                        "legendFormat": "__auto",
+                        "legendFormat": "{{service}}",
                         "range": true
                       },
                       "version": "v0"
@@ -307,7 +325,7 @@
           "description": "",
           "id": 3,
           "links": [],
-          "title": "Probes ran",
+          "title": "Uptime",
           "vizConfig": {
             "group": "status-history",
             "kind": "VizConfig",
@@ -327,16 +345,32 @@
                     },
                     "lineWidth": 1
                   },
+                  "mappings": [
+                    {
+                      "options": {
+                        "-1": {
+                          "color": "#808080",
+                          "index": 0,
+                          "text": "No data"
+                        }
+                      },
+                      "type": "value"
+                    }
+                  ],
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
                       {
-                        "color": "green",
+                        "color": "red",
                         "value": 0
                       },
                       {
-                        "color": "red",
-                        "value": 80
+                        "color": "yellow",
+                        "value": 90
+                      },
+                      {
+                        "color": "green",
+                        "value": 99
                       }
                     ]
                   }
@@ -355,8 +389,45 @@
                 "tooltip": {
                   "hideZeros": false,
                   "mode": "single",
-                  "sort": "none"
+                  "sort": "asc"
                 }
+              }
+            },
+            "version": "13.3.3"
+          }
+        }
+      },
+      "panel-5": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 5,
+          "links": [],
+          "title": "Notes",
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false,
+                  "showMiniMap": false
+                },
+                "content": "- The colour scheme is just for illustration and does not correspond to an SLO.\n- Figures are partial until monitoring runs 24/7.",
+                "mode": "markdown"
               }
             },
             "version": "13.3.3"
@@ -373,7 +444,7 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-1"
+                "name": "panel-3"
               },
               "height": 8,
               "width": 12,
@@ -386,7 +457,7 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-2"
+                "name": "panel-1"
               },
               "height": 8,
               "width": 12,
@@ -399,11 +470,24 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-3"
+                "name": "panel-2"
               },
               "height": 8,
               "width": 12,
               "x": 0,
+              "y": 8
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-5"
+              },
+              "height": 8,
+              "width": 12,
+              "x": 12,
               "y": 8
             }
           }
