@@ -3,8 +3,6 @@
 rule_files:
   - /etc/prometheus/rules/london-day.yml
 
-evaluation_interval: 1m
-
 tests:
   # A full GMT day of passing Probes counts every minute of the London day.
   - interval: 1m

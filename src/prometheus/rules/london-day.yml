@@ -1,3 +1,4 @@
 groups:
   - name: london-day
+    interval: 1m
     rules:

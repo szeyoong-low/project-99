@@ -1,7 +1,6 @@
 global:
   scrape_interval: 1m
   scrape_timeout: 15s
-  evaluation_interval: 1m
 
 rule_files: [rules/*.yml]
 
