@@ -1,0 +1,62 @@
+# To be run from the Prometheus service defined in compose.yaml
+
+# Live, each rule group runs at its own fixed second within the minute, so
+# london-day can read a day start stored earlier or later in the minute.
+# promtool runs every group at the same second, so here the day start is an
+# input series every 15 s, and only london-day is evaluated, at :30.
+rule_files:
+  - /etc/prometheus/rules/london-day.yml
+
+# The day starts: 1768348800 is 00:00 UTC on 14 January, and 1768435200 is
+# 00:00 UTC on 15 January. Only the minutes around midnight have data, so a
+# full day isn't needed.
+tests:
+  # london-time runs at :15, before london-day, as live.
+  - interval: 15s
+    start_timestamp: 2026-01-14T23:57:30Z
+    input_series:
+      # Probes at :45: 23:57:45 to 00:01:45.
+      - series: probe_success{service="gitlab"}
+        values: _ 1 _ _ _ 1 _ _ _ 1 _ _ _ 1 _ _ _ 1
+      # Day starts at :15: 23:58:15 to 00:02:15.
+      - series: london:day_start_timestamp_seconds
+        values: >-
+          _ _ _ 1768348800 _ _ _ 1768348800 _ _ _ 1768435200
+          _ _ _ 1768435200 _ _ _ 1768435200
+    promql_expr_test:
+      # 14 January's last value includes the Probe at 23:59:45.
+      # The Probe at 23:57:45 has no day start before it, so isn't counted.
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 3m # 00:00:30
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260114", service="gitlab"}
+            value: 2
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 4m # 00:01:30
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260115", service="gitlab"}
+            value: 1
+
+  # london-time runs at :45, after london-day.
+  - interval: 15s
+    start_timestamp: 2026-01-14T23:57:30Z
+    input_series:
+      # Probes at :15: 23:58:15 to 00:01:15.
+      - series: probe_success{service="gitlab"}
+        values: _ _ _ 1 _ _ _ 1 _ _ _ 1 _ _ _ 1
+      # Day starts at :45: 23:57:45 to 00:01:45.
+      - series: london:day_start_timestamp_seconds
+        values: >-
+          _ 1768348800 _ _ _ 1768348800 _ _ _ 1768348800
+          _ _ _ 1768435200 _ _ _ 1768435200
+    promql_expr_test:
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 3m # 00:00:30
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260114", service="gitlab"}
+            value: 2
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 4m # 00:01:30
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260115", service="gitlab"}
+            value: 1

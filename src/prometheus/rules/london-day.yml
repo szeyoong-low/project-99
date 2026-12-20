@@ -9,8 +9,16 @@ groups:
     # queries, where @ end() would take "today" from the end of each block.
     # The London date is the UTC date of (day start + 1 hour), in both seasons.
     #
-    # Inside the 25-hour subquery, each minute takes the date of the day start
-    # stored then. The sum is kept only for the date of the day start now.
+    # The 25-hour subquery splits time into minutes (m-1, m], on whole
+    # minutes. Each minute takes the date of the London day it lies in: the
+    # day start stored just before the minute ends (offset 1ms). Rules run
+    # between whole minutes, so the day start stored at m itself, if any,
+    # can belong to the next day.
+    #
+    # "Today" is the date of the latest whole minute, from a [1m:1m]
+    # subquery, which has one step: that minute. Only today's sum is kept.
+    # So a day's last value is written in the first minute of the next day.
+    #
     # Rules in a group can't read each other during a backfill, so each rule
     # works from probe_success alone.
     rules:
@@ -23,16 +31,18 @@ groups:
                   count_over_time(probe_success[1m])
                 * on() group_left(day)
                   count_values("day",
-                      year(london:day_start_timestamp_seconds + 3600) * 10000
-                    + month(london:day_start_timestamp_seconds + 3600) * 100
-                    + day_of_month(london:day_start_timestamp_seconds + 3600)
+                      year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+                    + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+                    + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
                   )
               )[25h:1m]
             )
           )
           and on(day)
-          count_values("day",
-              year(london:day_start_timestamp_seconds + 3600) * 10000
-            + month(london:day_start_timestamp_seconds + 3600) * 100
-            + day_of_month(london:day_start_timestamp_seconds + 3600)
+          last_over_time(
+            count_values("day",
+                year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+              + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+              + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+            )[1m:1m]
           )
