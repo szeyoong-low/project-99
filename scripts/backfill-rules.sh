@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Backfill the recording rules from the raw data that predates them.
+# Safe to re-run: a file whose rules already reach the first raw Probe is
+# skipped, so a second run writes no blocks.
+#
+# Pre: run from the project root, with the stack up.
+#
+# Two steps, because the london-day rules read london:day_start_timestamp_seconds,
+# and promtool can't backfill rules that read other rules being backfilled
+# (https://prometheus.io/docs/prometheus/latest/storage/):
+#   1. london-time.yml;
+#   2. once Prometheus can query step 1's samples, london-day.yml.
+#
+# Everything runs in the Prometheus container through promtool, as the image
+# has no shell and the host needs no tools beyond Docker. promtool writes the
+# blocks straight into the data directory: it writes each into a
+# <ulid>.tmp-for-creation folder and renames it when done, and Prometheus
+# only loads folders named as a bare ULID, so it never sees a partial block.
+# Prometheus loads new blocks within a minute.
+#
+# Run it before the London day the rules were deployed on ends. Until the day
+# starts are backfilled, the live london-day rules count only the minutes
+# since deployment, and those samples stay as they are. Once the day starts
+# are loaded, the live rules count the whole day again, so the day's last
+# value, the one the dashboard reads, comes out right.
+
+RULES_DIR=/etc/prometheus/rules  # where compose.yaml mounts src/prometheus/rules
+DATA_DIR=/var/prometheus         # --storage.tsdb.path in compose.yaml
+URL=http://localhost:9090        # from inside the container
+
+# A file's rules "reach" the first Probe if their first sample is no later
+# than this after it. The london-day rules first write up to two minutes after
+# the first Probe on their own. Matches SLACK_SECONDS in test/test-backfill.bats.
+SLACK_SECONDS=300
+
+# How long to wait for the stack's first samples, and for backfilled blocks
+# to become queryable.
+TIMEOUT_SECONDS=180
+POLL_INTERVAL_SECONDS=5
+
+promtool() {
+    docker compose exec -T prometheus promtool "$@"
+}
+
+# Prints the scalar value of an instant query that returns one series, or
+# nothing if it returns none. Fails if the query fails.
+query_value() {
+    local out
+    out=$(promtool query instant -o json "$URL" "$1")
+    sed -n 's/.*"value":\[[0-9.]*,"\([^"]*\)"\].*/\1/p' <<<"$out"
+}
+
+# Prints the time of the earliest sample of the selector's series in the
+# 90 days kept, in whole epoch seconds, or nothing if it has none.
+# timestamp() reads each subquery step's latest sample, so the first step
+# after the first sample gives that sample's own time.
+earliest() {
+    local value
+    value=$(query_value "min(min_over_time(timestamp($1)[90d:1m]))")
+    printf '%s' "${value%.*}"
+}
+
+# Prints the earliest sample of any rule recorded in a rule file, or nothing
+# if one of them has none yet. One query per rule: timestamp() drops the
+# metric name, so rules with the same labels would collide in one query.
+earliest_in_file() {
+    local names name first min=
+    names=$(sed -n 's/^ *- record: *\([^ ]*\).*/\1/p' "src/prometheus/rules/$1")
+    [ -n "$names" ] || { echo "backfill-rules: no recording rules in $1" >&2; return 1; }
+    for name in $names; do
+        first=$(earliest "$name")
+        [ -n "$first" ] || return 0
+        if [ -z "$min" ] || ((first < min)); then min=$first; fi
+    done
+    printf '%s' "$min"
+}
+
+# Prints the command's output once it prints something. Fails after
+# TIMEOUT_SECONDS.
+poll_for() {
+    local deadline=$(($(date +%s) + TIMEOUT_SECONDS)) out
+    until out=$("$@") && [ -n "$out" ]; do
+        if (($(date +%s) >= deadline)); then
+            echo "backfill-rules: timed out after ${TIMEOUT_SECONDS}s waiting for: $*" >&2
+            return 1
+        fi
+        sleep "$POLL_INTERVAL_SECONDS"
+    done
+    printf '%s' "$out"
+}
+
+# Prints a rule file's earliest sample once it's no later than the given time.
+earliest_in_file_by() {
+    local first
+    first=$(earliest_in_file "$1")
+    [ -n "$first" ] && ((first <= $2)) && printf '%s' "$first"
+}
+
+# Backfills one rule file from the given start to just before its rules'
+# first sample. Prints nothing and writes nothing if it's not needed.
+backfill() {
+    local file=$1 start=$2 first_rule began waited
+
+    # Just after `docker compose up`, the rules may not have run yet.
+    first_rule=$(poll_for earliest_in_file "$file")
+    if ((first_rule <= first_probe + SLACK_SECONDS)); then
+        echo "backfill-rules: $file already starts with the raw data, skipping"
+        return
+    fi
+
+    echo "backfill-rules: backfilling $file from $(date -ud "@$start") to $(date -ud "@$first_rule")"
+    # promtool evaluates each group at the same second within the minute as
+    # Prometheus does, so with --end just before the first sample, the
+    # backfilled samples run up to it with no overlap.
+    promtool tsdb create-blocks-from rules --quiet \
+        --url="$URL" \
+        --start="$start" --end="$((first_rule - 1))" \
+        --output-dir="$DATA_DIR" \
+        "$RULES_DIR/$file"
+
+    began=$(date +%s)
+    poll_for earliest_in_file_by "$file" "$((first_probe + SLACK_SECONDS))" >/dev/null
+    waited=$(($(date +%s) - began))
+    echo "backfill-rules: $file's backfilled samples became queryable after ${waited}s"
+}
+
+# On a fresh clone, the first Probe takes up to a minute.
+first_probe=$(poll_for earliest probe_success)
+echo "backfill-rules: first raw Probe at $(date -ud "@$first_probe")"
+
+# The london-day rules read the day start stored just before each minute
+# ends, so it must start a minute or two before the first Probe.
+backfill london-time.yml "$((first_probe - 120))"
+backfill london-day.yml "$first_probe"
