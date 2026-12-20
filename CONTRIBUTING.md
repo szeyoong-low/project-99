@@ -40,6 +40,16 @@ The dashboard files are always the export script's output. **Never hand-edit or 
 
 If a dashboard file fails to load, Grafana keeps serving the last version that loaded and shows no error in the UI. Watch for errors with `docker compose logs -f grafana | grep provisioning.dashboard`.
 
+### Recording rules
+
+Recording rules live in `src/prometheus/rules/`, which Compose mounts at `/etc/prometheus/rules/`. Their `promtool test rules` unit tests live in `test/prometheus/`, and `./scripts/check-config.sh` runs them. Per-Day rules follow [ADR-0005](https://github.com/szeyoong-low/project-99/wiki/ADR-0005-Daily-series-per-London-day):
+
+- `london-time.yml` holds the London Day start. Every per-Day rule reads it.
+- `london-day.yml` holds the per-Day rules. They must not use the `@` modifier, and the config check fails if they do.
+- Don't change a deployed rule's expression in place. Give the changed rule a new name, and backfill it.
+
+New rules only record from the moment Prometheus loads them. To fill them in from the raw Probe results already stored, run `./scripts/backfill-rules.sh` from the project root, with the stack up. Run it after adding or renaming a rule. It is safe to re-run, and skips rules that already reach back to the first Probe. `./scripts/run-tests.sh` runs it too.
+
 ### Git hooks
 
 Before each push, a hook checks the config and runs the integration tests. It is managed by [lefthook](https://lefthook.dev/).
