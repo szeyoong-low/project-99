@@ -14,6 +14,14 @@ tests=(test/prometheus/*.test.yml)
 (( ${#rules[@]} )) || { echo "error: no files match src/prometheus/rules/*.yml" >&2; exit 1; }
 (( ${#tests[@]} )) || { echo "error: no files match test/prometheus/*.test.yml" >&2; exit 1; }
 
+# No @ modifier in a rule: the backfill evaluates rules as range queries,
+# where @ end() is the end of each block, not the evaluation time.
+# A @ after a # is in a comment, so it's allowed.
+if grep -nE '^[^#]*@' "${rules[@]}" >&2; then
+    echo "error: a rule uses the @ modifier (see the comment in london-day.yml)" >&2
+    exit 1
+fi
+
 docker compose run --rm --no-deps \
     --entrypoint promtool prometheus \
     check config --lint-fatal \
