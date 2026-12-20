@@ -288,7 +288,7 @@
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "sum by (service) (\r\n      last_over_time(service_day:probe_success:count[1d] offset -1d)\r\n      and on(day)\r\n      count_values(\"day\", year() * 10000 + month() * 100 + day_of_month())\r\n    )",
+                        "expr": "sum by (service) (\n  last_over_time(service_day:probe_success:count[1d1m] offset -1d1m)\n  and on(day)\n  count_values(\"day\", year() * 10000 + month() * 100 + day_of_month())\n)",
                         "instant": false,
                         "interval": "1d",
                         "legendFormat": "__auto",
