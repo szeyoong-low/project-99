@@ -16,6 +16,7 @@ services:
       - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"
     volumes:
       - ./src/prometheus:/etc/prometheus:ro
+      - ./test/prometheus:/test/prometheus:ro
       - prometheus-data:/var/prometheus
 
   blackbox:
