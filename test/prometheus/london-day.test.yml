@@ -1,18 +1,96 @@
 # To be run from the Prometheus service defined in compose.yaml
 
 rule_files:
+  - /etc/prometheus/rules/london-time.yml
   - /etc/prometheus/rules/london-day.yml
 
+# The london-day rules read the day start that london-time stores, so
+# london-time is evaluated first at each step.
+group_eval_order: [london-time, london-day]
+
 tests:
-  # A full GMT day of passing Probes counts every minute of the London day.
+  # A GMT day: 00:00 to 23:59 UTC.
   - interval: 1m
     start_timestamp: 2026-01-14T00:00:00Z
     input_series:
       - series: probe_success{service="gitlab"}
         values: 1x1439 # 1,440 samples, 00:00 to 23:59
     promql_expr_test:
+      # Every minute of the London day is counted.
       - expr: service_day:probe_success:count{day="20260114"}
         eval_time: 23h59m
         exp_samples:
           - labels: service_day:probe_success:count{day="20260114", service="gitlab"}
             value: 1440
+      # A partial day: 00:00 to 12:00 GMT.
+      - expr: service_day:probe_success:count{day="20260114"}
+        eval_time: 12h
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260114", service="gitlab"}
+            value: 721
+
+  # A BST day: 23:00 UTC the day before to 22:59 UTC.
+  - interval: 1m
+    start_timestamp: 2026-07-13T23:00:00Z
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x1439 # 1,440 samples, 00:00 to 23:59 BST
+    promql_expr_test:
+      - expr: service_day:probe_success:count{day="20260714"}
+        eval_time: 23h59m
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260714", service="gitlab"}
+            value: 1440
+      # A partial day: 00:00 to 13:00 BST.
+      - expr: service_day:probe_success:count{day="20260714"}
+        eval_time: 13h
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260714", service="gitlab"}
+            value: 781
+
+  # Sunday 29 March, when the clocks go forward: a 23-hour day.
+  # The Probes start an hour before it, which aren't counted.
+  - interval: 1m
+    start_timestamp: 2026-03-28T23:00:00Z
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x1439 # 1,440 samples, 23:00 GMT on 28 March to 23:59 BST
+    promql_expr_test:
+      - expr: service_day:probe_success:count{day="20260329"}
+        eval_time: 23h59m
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260329", service="gitlab"}
+            value: 1380
+
+  # Sunday 25 October, when the clocks go back: a 25-hour day.
+  # The Probes start an hour before it, which aren't counted.
+  - interval: 1m
+    start_timestamp: 2026-10-24T22:00:00Z
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x1559 # 1,560 samples, 23:00 BST on 24 October to 23:59 GMT
+    promql_expr_test:
+      - expr: service_day:probe_success:count{day="20261025"}
+        eval_time: 25h59m
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20261025", service="gitlab"}
+            value: 1500
+
+  # A Probe at exactly London midnight counts towards the new day, and only
+  # the current day has a series.
+  - interval: 1m
+    start_timestamp: 2026-07-14T22:59:00Z # 23:59 BST
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1 1 # 23:59 BST and 00:00 BST
+    promql_expr_test:
+      - expr: service_day:probe_success:count
+        eval_time: 0m
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260714", service="gitlab"}
+            value: 1
+      - expr: service_day:probe_success:count
+        eval_time: 1m
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260715", service="gitlab"}
+            value: 1

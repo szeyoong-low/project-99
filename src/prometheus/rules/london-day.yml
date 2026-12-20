@@ -1,4 +1,38 @@
 groups:
   - name: london-day
     interval: 1m
+    # Each rule is a running "London day so far" value, with the London date
+    # in a `day` label, so each London day is its own series.
+    #
+    # Each rule reads the stored london:day_start_timestamp_seconds, never
+    # time(), and has no @ modifier: the backfill evaluates rules as range
+    # queries, where @ end() would take "today" from the end of each block.
+    # The London date is the UTC date of (day start + 1 hour), in both seasons.
+    #
+    # Inside the 25-hour subquery, each minute takes the date of the day start
+    # stored then. The sum is kept only for the date of the day start now.
+    # Rules in a group can't read each other during a backfill, so each rule
+    # works from probe_success alone.
     rules:
+      # Probes that ran, London day so far.
+      - record: service_day:probe_success:count
+        expr: |
+          sum by (service, day) (
+            sum_over_time(
+              (
+                  count_over_time(probe_success[1m])
+                * on() group_left(day)
+                  count_values("day",
+                      year(london:day_start_timestamp_seconds + 3600) * 10000
+                    + month(london:day_start_timestamp_seconds + 3600) * 100
+                    + day_of_month(london:day_start_timestamp_seconds + 3600)
+                  )
+              )[25h:1m]
+            )
+          )
+          and on(day)
+          count_values("day",
+              year(london:day_start_timestamp_seconds + 3600) * 10000
+            + month(london:day_start_timestamp_seconds + 3600) * 100
+            + day_of_month(london:day_start_timestamp_seconds + 3600)
+          )
