@@ -114,7 +114,8 @@ assert_backfilled() {
 
   # The London day after the first Probe's. Every day is 23 to 25 hours
   # long, so 30 hours after a day starts is always in the next day.
-  day_start=$(london_midnight "$(london_date "$((first_probe + 30 * 3600))")")
+  day_start=$(london_midnight "$(london_date "$first_probe")")
+  day_start=$(london_midnight "$(london_date "$((day_start + 30 * 3600))")")
   day_end=$(london_midnight "$(london_date "$((day_start + 30 * 3600))")")
   # The day's last value is written in the minute after it ends.
   (($(date +%s) >= day_end + 120)) || skip "no whole London day of raw data yet"
