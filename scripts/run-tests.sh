@@ -7,6 +7,8 @@ set -euo pipefail
 # Prometheus and Blackbox don't reload a changed file on their own.
 docker compose up -d --force-recreate
 
+./scripts/backfill-rules.sh
+
 # Bats runs in a container on the Compose network, so it reaches the
 # stack by service name.
 docker compose run --rm bats
