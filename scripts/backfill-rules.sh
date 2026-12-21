@@ -20,11 +20,7 @@ set -euo pipefail
 # only loads folders named as a bare ULID, so it never sees a partial block.
 # Prometheus loads new blocks within a minute.
 #
-# Run it before the London day the rules were deployed on ends. Until the day
-# starts are backfilled, the live london-day rules count only the minutes
-# since deployment, and those samples stay as they are. Once the day starts
-# are loaded, the live rules count the whole day again, so the day's last
-# value, the one the dashboard reads, comes out right.
+# Run it at least 3 hours after the rules were deployed (HEAD_SECONDS).
 
 RULES_DIR=/etc/prometheus/rules  # where compose.yaml mounts src/prometheus/rules
 DATA_DIR=/var/prometheus         # --storage.tsdb.path in compose.yaml
@@ -34,6 +30,17 @@ URL=http://localhost:9090        # from inside the container
 # than this after it. The london-day rules first write up to two minutes after
 # the first Probe on their own. Matches SLACK_SECONDS in test/test-backfill.bats.
 SLACK_SECONDS=300
+
+# Prometheus still holds about the last 3 hours in memory, in the head block.
+# On its next start, it drops head samples older than the newest block's end,
+# raw Probes included: DB.reload truncates the head to that time, and
+# Head.Init skips older samples when it replays the WAL (tsdb/db.go and
+# tsdb/head_wal.go, checked on v3.17.0). The docs warn that it's "not safe to
+# backfill data from the last 3 hours (the current head block)", but only for
+# OpenMetrics backfills (https://prometheus.io/docs/prometheus/latest/storage/#backfilling-from-openmetrics-format).
+# Rule backfills write blocks the same way. So a file's gap must end at least
+# this long ago.
+HEAD_SECONDS=$((3 * 3600))
 
 # How long to wait for the stack's first samples, and for backfilled blocks
 # to become queryable.
@@ -108,6 +115,15 @@ backfill() {
     if ((first_rule <= first_probe + SLACK_SECONDS)); then
         echo "backfill-rules: $file already starts with the raw data, skipping"
         return
+    fi
+    # Exits without failing: the Bats tests fail until it's re-run. It skips
+    # the london-day rules too, which can't be backfilled before the day
+    # starts they read.
+    if ((first_rule > $(date +%s) - HEAD_SECONDS)); then
+        echo "backfill-rules: $file's rules started less than 3 hours ago, at $(date -ud "@$first_rule")." >&2
+        echo "backfill-rules: backfilling the head block isn't safe, so nothing was backfilled." >&2
+        echo "backfill-rules: re-run after $(date -ud "@$((first_rule + HEAD_SECONDS))")." >&2
+        exit 0
     fi
 
     echo "backfill-rules: backfilling $file from $(date -ud "@$start") to $(date -ud "@$first_rule")"

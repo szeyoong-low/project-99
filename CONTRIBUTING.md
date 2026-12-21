@@ -48,7 +48,7 @@ Recording rules live in `src/prometheus/rules/`, which Compose mounts at `/etc/p
 - `london-day.yml` holds the per-Day rules. They must not use the `@` modifier, and the config check fails if they do.
 - Don't change a deployed rule's expression in place. Give the changed rule a new name, and backfill it.
 
-New rules only record from the moment Prometheus loads them. To fill them in from the raw Probe results already stored, run `./scripts/backfill-rules.sh` from the project root, with the stack up. Run it after adding or renaming a rule. It is safe to re-run, and skips rules that already reach back to the first Probe. `./scripts/run-tests.sh` runs it too.
+New rules only record from the moment Prometheus loads them. To fill them in from the raw Probe results already stored, run `./scripts/backfill-rules.sh` from the project root, with the stack up. Run it at least 3 hours after adding or renaming a rule. Backfilling the last 3 hours isn't safe: Prometheus still holds them in memory, and on its next start it drops any in-memory samples older than the newest block's end, raw Probes included ([tsdb/db.go](https://raw.githubusercontent.com/prometheus/prometheus/v3.17.0/tsdb/db.go)). Prometheus's [Storage](https://prometheus.io/docs/prometheus/latest/storage/#backfilling-from-openmetrics-format) docs give this warning only for OpenMetrics backfills, but rule backfills write blocks the same way. So until then the script backfills nothing and tells you when to re-run. It is safe to re-run, and skips rules that already reach back to the first Probe. `./scripts/run-tests.sh` runs it too.
 
 ### Git hooks
 
