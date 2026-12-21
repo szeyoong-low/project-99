@@ -1,0 +1,217 @@
+# To be run from the Prometheus service defined in compose.yaml
+
+rule_files:
+  - /etc/prometheus/rules/london-time.yml
+  - /etc/prometheus/rules/london-day.yml
+
+# The london-day rules read the day start that london-time stores, so
+# london-time is evaluated first at each step.
+group_eval_order: [london-time, london-day]
+
+# Live, Probes and rule evaluations land between whole minutes, so most
+# tests start at :30 past the minute. Each minute (m-1, m] counts once it's
+# over, so a value read at hh:mm:30 covers the minutes up to hh:mm.
+#
+# Each test selects every service_day rule, so it also checks that only
+# today's series exist.
+tests:
+  # A GMT day: 00:00 to 23:59 UTC.
+  - interval: 1m
+    start_timestamp: 2026-01-14T00:00:30Z
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x1439 # 1,440 samples, 00:00:30 to 23:59:30
+      # Passes until 18:00, then fails: Uptime is the share of Probes passed.
+      - series: probe_success{service="scientia"}
+        values: 1x1079 0x359 # 1,080 passes, then 360 failures
+    promql_expr_test:
+      # A partial day: 00:00 to 12:00 GMT.
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 12h # 12:00:30
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260114", service="gitlab"}
+            value: 720
+          - labels: service_day:probe_success:sum{day="20260114", service="gitlab"}
+            value: 720
+          - labels: service_day:probe_success:mean{day="20260114", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260114", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:count{day="20260114", service="scientia"}
+            value: 720
+          - labels: service_day:probe_success:sum{day="20260114", service="scientia"}
+            value: 720
+          - labels: service_day:probe_success:mean{day="20260114", service="scientia"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260114", service="scientia"}
+            value: 1
+      # Every minute of the London day is counted.
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 24h # 00:00:30 on 15 January
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260114", service="gitlab"}
+            value: 1440
+          - labels: service_day:probe_success:sum{day="20260114", service="gitlab"}
+            value: 1440
+          - labels: service_day:probe_success:mean{day="20260114", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260114", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:count{day="20260114", service="scientia"}
+            value: 1440
+          - labels: service_day:probe_success:sum{day="20260114", service="scientia"}
+            value: 1080
+          - labels: service_day:probe_success:mean{day="20260114", service="scientia"}
+            value: 0.75
+          - labels: service_day:probe_success:coverage_ratio{day="20260114", service="scientia"}
+            value: 1
+
+  # A BST day: 23:00 UTC the day before to 22:59 UTC.
+  - interval: 1m
+    start_timestamp: 2026-07-13T23:00:30Z
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x1439 # 1,440 samples, 00:00:30 to 23:59:30 BST
+    promql_expr_test:
+      # A partial day: 00:00 to 13:00 BST.
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 13h # 13:00:30 BST
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260714", service="gitlab"}
+            value: 780
+          - labels: service_day:probe_success:sum{day="20260714", service="gitlab"}
+            value: 780
+          - labels: service_day:probe_success:mean{day="20260714", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260714", service="gitlab"}
+            value: 1
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 24h # 00:00:30 BST on 15 July
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260714", service="gitlab"}
+            value: 1440
+          - labels: service_day:probe_success:sum{day="20260714", service="gitlab"}
+            value: 1440
+          - labels: service_day:probe_success:mean{day="20260714", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260714", service="gitlab"}
+            value: 1
+
+  # Sunday 29 March, when the clocks go forward: a 23-hour day.
+  # The Probes start an hour before it, which aren't counted.
+  - interval: 1m
+    start_timestamp: 2026-03-28T23:00:30Z
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x1439 # 1,440 samples, 23:00:30 GMT on 28 March to 23:59:30 BST
+      # No data from 10:00 to 10:59 BST: Uptime counts only the Probes that
+      # ran, and coverage counts the hour against the day.
+      - series: probe_success{service="labts"}
+        values: 1x599 _x60 1x779
+    promql_expr_test:
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 24h # 00:00:30 BST on 30 March
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260329", service="gitlab"}
+            value: 1380
+          - labels: service_day:probe_success:sum{day="20260329", service="gitlab"}
+            value: 1380
+          - labels: service_day:probe_success:mean{day="20260329", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260329", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:count{day="20260329", service="labts"}
+            value: 1320
+          - labels: service_day:probe_success:sum{day="20260329", service="labts"}
+            value: 1320
+          - labels: service_day:probe_success:mean{day="20260329", service="labts"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260329", service="labts"}
+            value: 0.9565217391304348 # 1,320 ÷ 1,380 minutes
+
+  # Sunday 25 October, when the clocks go back: a 25-hour day.
+  # The Probes start an hour before it, which aren't counted.
+  - interval: 1m
+    start_timestamp: 2026-10-24T22:00:30Z
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x1559 # 1,560 samples, 23:00:30 BST on 24 October to 23:59:30 GMT
+      # Probes only in the hour before the day: No data all day, not 0%.
+      - series: probe_success{service="labts"}
+        values: 1x59
+    promql_expr_test:
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 26h # 00:00:30 GMT on 26 October
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20261025", service="gitlab"}
+            value: 1500
+          - labels: service_day:probe_success:sum{day="20261025", service="gitlab"}
+            value: 1500
+          - labels: service_day:probe_success:mean{day="20261025", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20261025", service="gitlab"}
+            value: 1
+
+  # Scrapes drift, so a minute can hold two Probes. It counts once for
+  # coverage, and both Probes count for Uptime.
+  - interval: 30s
+    start_timestamp: 2026-01-14T00:00:15Z
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x119 # 120 samples, 00:00:15 to 00:59:45
+    promql_expr_test:
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 1h # 01:00:15
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260114", service="gitlab"}
+            value: 120
+          - labels: service_day:probe_success:sum{day="20260114", service="gitlab"}
+            value: 120
+          - labels: service_day:probe_success:mean{day="20260114", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260114", service="gitlab"}
+            value: 1 # 60 ÷ 60 minutes
+
+  # On the minute: a Probe at exactly London midnight counts towards the day
+  # that's ending, because it's in that day's last minute (23:59, 00:00].
+  # The test starts a minute early, so that a day start is stored before
+  # 00:00 on 14 July.
+  - interval: 1m
+    start_timestamp: 2026-07-13T22:59:00Z # 23:59 BST on 13 July
+    input_series:
+      - series: probe_success{service="gitlab"}
+        values: 1x1442 # 1,443 samples, 23:59 BST on 13 July to 00:01 on 15 July
+    promql_expr_test:
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 1m # 00:00 on 14 July
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260713", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:sum{day="20260713", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:mean{day="20260713", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260713", service="gitlab"}
+            value: 0.0006944444444444445 # 1 ÷ 1,440 minutes
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 24h1m # 00:00 on 15 July
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260714", service="gitlab"}
+            value: 1440
+          - labels: service_day:probe_success:sum{day="20260714", service="gitlab"}
+            value: 1440
+          - labels: service_day:probe_success:mean{day="20260714", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260714", service="gitlab"}
+            value: 1
+      - expr: '{__name__=~"service_day:.+"}'
+        eval_time: 24h2m # 00:01 on 15 July
+        exp_samples:
+          - labels: service_day:probe_success:count{day="20260715", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:sum{day="20260715", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:mean{day="20260715", service="gitlab"}
+            value: 1
+          - labels: service_day:probe_success:coverage_ratio{day="20260715", service="gitlab"}
+            value: 1

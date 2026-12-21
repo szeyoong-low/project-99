@@ -1,0 +1,146 @@
+groups:
+  - name: london-day
+    interval: 1m
+    # Each rule is a running "London day so far" value, with the London date
+    # in a `day` label, so each London day is its own series.
+    #
+    # Each rule reads the stored london:day_start_timestamp_seconds, never
+    # time(), and has no @ modifier: the backfill evaluates rules as range
+    # queries, where @ end() would take "today" from the end of each block.
+    # The London date is the UTC date of (day start + 1 hour), in both seasons.
+    #
+    # The 25-hour subquery splits time into minutes (m-1, m], on whole
+    # minutes. Each minute takes the date of the London day it lies in: the
+    # day start stored just before the minute ends (offset 1ms). Rules run
+    # between whole minutes, so the day start stored at m itself, if any,
+    # can belong to the next day.
+    #
+    # "Today" is the date of the latest whole minute, from a [1m:1m]
+    # subquery, which has one step: that minute. Only today's sum is kept.
+    # So a day's last value is written in the first minute of the next day.
+    #
+    # Rules in a group can't read each other during a backfill, so each rule
+    # works from probe_success alone.
+    rules:
+      # Probes that ran, London day so far.
+      - record: service_day:probe_success:count
+        expr: |
+          sum by (service, day) (
+            sum_over_time(
+              (
+                  count_over_time(probe_success[1m])
+                * on() group_left(day)
+                  count_values("day",
+                      year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+                    + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+                    + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+                  )
+              )[25h:1m]
+            )
+          )
+          and on(day)
+          last_over_time(
+            count_values("day",
+                year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+              + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+              + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+            )[1m:1m]
+          )
+
+      # Probes that passed, London day so far.
+      - record: service_day:probe_success:sum
+        expr: |
+          sum by (service, day) (
+            sum_over_time(
+              (
+                  sum_over_time(probe_success[1m])
+                * on() group_left(day)
+                  count_values("day",
+                      year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+                    + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+                    + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+                  )
+              )[25h:1m]
+            )
+          )
+          and on(day)
+          last_over_time(
+            count_values("day",
+                year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+              + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+              + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+            )[1m:1m]
+          )
+
+      # Uptime, 0 to 1: Probes that passed ÷ Probes that ran, London day so
+      # far. Each Probe weighs the same, whichever minute and series it's in.
+      - record: service_day:probe_success:mean
+        expr: |
+          sum by (service, day) (
+            sum_over_time(
+              (
+                  sum_over_time(probe_success[1m])
+                * on() group_left(day)
+                  count_values("day",
+                      year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+                    + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+                    + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+                  )
+              )[25h:1m]
+            )
+          )
+          /
+          sum by (service, day) (
+            sum_over_time(
+              (
+                  count_over_time(probe_success[1m])
+                * on() group_left(day)
+                  count_values("day",
+                      year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+                    + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+                    + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+                  )
+              )[25h:1m]
+            )
+          )
+          and on(day)
+          last_over_time(
+            count_values("day",
+                year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+              + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+              + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+            )[1m:1m]
+          )
+
+      # Coverage, 0 to 1: minutes with at least one Probe ÷ minutes of the
+      # London day so far. The minutes so far run from the day start to the
+      # latest whole minute, read with "today", so they're the same minutes
+      # the subquery labels today. Time when nothing ran, such as the laptop
+      # being off, counts against coverage.
+      - record: service_day:probe_success:coverage_ratio
+        expr: |
+          sum by (service, day) (
+            sum_over_time(
+              (
+                  group by (service) (count_over_time(probe_success[1m]))
+                * on() group_left(day)
+                  count_values("day",
+                      year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+                    + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+                    + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+                  )
+              )[25h:1m]
+            )
+          )
+          / on(day) group_left()
+          last_over_time(
+            (
+                (time() - london:day_start_timestamp_seconds offset 1ms) / 60
+              * on() group_left(day)
+                count_values("day",
+                    year(london:day_start_timestamp_seconds offset 1ms + 3600) * 10000
+                  + month(london:day_start_timestamp_seconds offset 1ms + 3600) * 100
+                  + day_of_month(london:day_start_timestamp_seconds offset 1ms + 3600)
+                )
+            )[1m:1m]
+          )
