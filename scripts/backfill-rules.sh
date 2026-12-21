@@ -2,8 +2,17 @@
 set -euo pipefail
 
 # Backfill the recording rules from the raw data that predates them.
-# Safe to re-run: a file whose rules already reach the first raw Probe is
+# Safe to re-run: a file whose rules all reach the first raw Probe is
 # skipped, so a second run writes no blocks.
+#
+# It backfills a whole file, up to the first sample of the rule that starts
+# latest. So a rule added to a file whose other rules have history is filled
+# in, and those other rules are written again over the same range. Prometheus
+# merges the overlapping blocks: the rewritten samples have the same
+# timestamps (promtool times each group as Prometheus does, given the same
+# file path), and where a live value differs, such as one computed before the
+# day starts were backfilled, the backfilled value replaced it when tested on
+# Prometheus 3.17.0.
 #
 # Pre: run from the project root, with the stack up.
 #
@@ -69,19 +78,19 @@ earliest() {
     printf '%s' "${value%.*}"
 }
 
-# Prints the earliest sample of any rule recorded in a rule file, or nothing
-# if one of them has none yet. One query per rule: timestamp() drops the
-# metric name, so rules with the same labels would collide in one query.
-earliest_in_file() {
-    local names name first min=
+# Prints the first sample of the rule in a rule file that starts latest, or
+# nothing if one of them has none yet. One query per rule: timestamp() drops
+# the metric name, so rules with the same labels would collide in one query.
+latest_start_in_file() {
+    local names name first max=
     names=$(sed -n 's/^ *- record: *\([^ ]*\).*/\1/p' "src/prometheus/rules/$1")
     [ -n "$names" ] || { echo "backfill-rules: no recording rules in $1" >&2; return 1; }
     for name in $names; do
         first=$(earliest "$name")
         [ -n "$first" ] || return 0
-        if [ -z "$min" ] || ((first < min)); then min=$first; fi
+        if [ -z "$max" ] || ((first > max)); then max=$first; fi
     done
-    printf '%s' "$min"
+    printf '%s' "$max"
 }
 
 # Prints the command's output once it prints something. Fails after
@@ -98,46 +107,47 @@ poll_for() {
     printf '%s' "$out"
 }
 
-# Prints a rule file's earliest sample once it's no later than the given time.
-earliest_in_file_by() {
-    local first
-    first=$(earliest_in_file "$1")
-    [ -n "$first" ] && ((first <= $2)) && printf '%s' "$first"
+# Prints a rule file's latest start once it's no later than the given time.
+latest_start_in_file_by() {
+    local latest
+    latest=$(latest_start_in_file "$1")
+    [ -n "$latest" ] && ((latest <= $2)) && printf '%s' "$latest"
 }
 
-# Backfills one rule file from the given start to just before its rules'
-# first sample. Prints nothing and writes nothing if it's not needed.
+# Backfills one rule file from the given start to just before the first
+# sample of its rule that starts latest. Prints nothing and writes nothing if
+# it's not needed.
 backfill() {
-    local file=$1 start=$2 first_rule began waited
+    local file=$1 start=$2 last_rule began waited
 
     # Just after `docker compose up`, the rules may not have run yet.
-    first_rule=$(poll_for earliest_in_file "$file")
-    if ((first_rule <= first_probe + SLACK_SECONDS)); then
+    last_rule=$(poll_for latest_start_in_file "$file")
+    if ((last_rule <= first_probe + SLACK_SECONDS)); then
         echo "backfill-rules: $file already starts with the raw data, skipping"
         return
     fi
     # Exits without failing: the Bats tests fail until it's re-run. It skips
     # the london-day rules too, which can't be backfilled before the day
     # starts they read.
-    if ((first_rule > $(date +%s) - HEAD_SECONDS)); then
-        echo "backfill-rules: $file's rules started less than 3 hours ago, at $(date -ud "@$first_rule")." >&2
+    if ((last_rule > $(date +%s) - HEAD_SECONDS)); then
+        echo "backfill-rules: $file's rules started less than 3 hours ago, at $(date -ud "@$last_rule")." >&2
         echo "backfill-rules: backfilling the head block isn't safe, so nothing was backfilled." >&2
-        echo "backfill-rules: re-run after $(date -ud "@$((first_rule + HEAD_SECONDS))")." >&2
+        echo "backfill-rules: re-run after $(date -ud "@$((last_rule + HEAD_SECONDS))")." >&2
         exit 0
     fi
 
-    echo "backfill-rules: backfilling $file from $(date -ud "@$start") to $(date -ud "@$first_rule")"
+    echo "backfill-rules: backfilling $file from $(date -ud "@$start") to $(date -ud "@$last_rule")"
     # promtool evaluates each group at the same second within the minute as
-    # Prometheus does, so with --end just before the first sample, the
-    # backfilled samples run up to it with no overlap.
+    # Prometheus does, so with --end just before that first sample, the
+    # backfilled samples of that rule run up to it with no overlap.
     promtool tsdb create-blocks-from rules --quiet \
         --url="$URL" \
-        --start="$start" --end="$((first_rule - 1))" \
+        --start="$start" --end="$((last_rule - 1))" \
         --output-dir="$DATA_DIR" \
         "$RULES_DIR/$file"
 
     began=$(date +%s)
-    poll_for earliest_in_file_by "$file" "$((first_probe + SLACK_SECONDS))" >/dev/null
+    poll_for latest_start_in_file_by "$file" "$((first_probe + SLACK_SECONDS))" >/dev/null
     waited=$(($(date +%s) - began))
     echo "backfill-rules: $file's backfilled samples became queryable after ${waited}s"
 }
