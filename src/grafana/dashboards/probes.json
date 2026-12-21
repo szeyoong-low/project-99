@@ -318,7 +318,9 @@
                   }
                 }
               ],
-              "queryOptions": {},
+              "queryOptions": {
+                "timeFrom": "now-90d"
+              },
               "transformations": []
             }
           },
