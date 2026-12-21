@@ -14,13 +14,25 @@ set -euo pipefail
 # day starts were backfilled, the backfilled value replaced it when tested on
 # Prometheus 3.17.0.
 #
+# It checks only where each rule's samples begin, not for holes after that.
+# A run that dies after promtool wrote some blocks can leave a hole that a
+# re-run skips, because the rules then seem to reach the first Probe. To fill
+# a hole, run promtool over its range, as backfill() below does, with the
+# rule file's path in the container (/etc/prometheus/rules/...) so the
+# timestamps match, and at least 3 hours after the hole ends (HEAD_SECONDS):
+#   docker compose exec -T prometheus promtool tsdb create-blocks-from rules \
+#       --url=http://localhost:9090 --start=<epoch> --end=<epoch> \
+#       --output-dir=/var/prometheus /etc/prometheus/rules/<file>.yml
+# Back up the volume first if the data matters. Fill london-time.yml first if
+# its rules have the hole too.
+#
 # Pre: run from the project root, with the stack up.
 #
 # Two steps, because the london-day rules read london:day_start_timestamp_seconds,
 # and promtool can't backfill rules that read other rules being backfilled
 # (https://prometheus.io/docs/prometheus/latest/storage/):
 #   1. london-time.yml;
-#   2. once Prometheus can query step 1's samples, london-day.yml.
+#   2. once Prometheus can query step 1's samples, every other rule file.
 #
 # Everything runs in the Prometheus container through promtool, as the image
 # has no shell and the host needs no tools beyond Docker. promtool writes the
@@ -127,8 +139,8 @@ backfill() {
         return
     fi
     # Exits without failing: the Bats tests fail until it's re-run. It skips
-    # the london-day rules too, which can't be backfilled before the day
-    # starts they read.
+    # the files after it too, which can't be backfilled before the day starts
+    # they read.
     if ((last_rule > $(date +%s) - HEAD_SECONDS)); then
         echo "backfill-rules: $file's rules started less than 3 hours ago, at $(date -ud "@$last_rule")." >&2
         echo "backfill-rules: backfilling the head block isn't safe, so nothing was backfilled." >&2
@@ -156,7 +168,10 @@ backfill() {
 first_probe=$(poll_for earliest probe_success)
 echo "backfill-rules: first raw Probe at $(date -ud "@$first_probe")"
 
-# The london-day rules read the day start stored just before each minute
-# ends, so it must start a minute or two before the first Probe.
+# The other rules read the day start stored just before each minute ends,
+# so it must start a minute or two before the first Probe.
 backfill london-time.yml "$((first_probe - 120))"
-backfill london-day.yml "$first_probe"
+for path in src/prometheus/rules/*.yml; do
+    file=${path##*/}
+    [ "$file" = london-time.yml ] || backfill "$file" "$first_probe"
+done
