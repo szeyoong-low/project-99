@@ -36,7 +36,11 @@ services:
       # Credentials come from config, never from tokens created in the UI.
     environment:
       - GF_AUTH_ANONYMOUS_ENABLED=true
-      - GF_AUTH_ANONYMOUS_ORG_ROLE=Editor
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SECURITY_ADMIN_PASSWORD=$$__file{/run/secrets/grafana_admin_password}
+    secrets:
+      - grafana_admin_password
 
   # gcx merges every config file that exists, from lowest to highest priority:
   #   1. system:     $XDG_CONFIG_DIRS/gcx/config.yaml
@@ -77,6 +81,12 @@ services:
     # Pass args to entrypoint. Given a directory, Bats runs every
     # .bats file inside
     command: /test
+    secrets:
+      - grafana_admin_password
 
 volumes:
   prometheus-data:
+
+secrets:
+  grafana_admin_password:
+    file: ${GRAFANA_ADMIN_PASSWORD_FILE:?}
