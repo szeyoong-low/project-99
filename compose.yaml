@@ -69,6 +69,9 @@ services:
       - GRAFANA_ORG_ID=1
       - GCX_TELEMETRY=disabled
 
+  caddy:
+    image: dhi.io/caddy:2.11@sha256:30e5d672d8445178f6781ea16521bafaf672c40119bd866b22372c977441794a
+
   jq:
     image: ghcr.io/jqlang/jq:1.8.1@sha256:4f34c6d23f4b1372ac789752cc955dc67c2ae177eb1b5860b75cdc5091ce6f91
     profiles: [export]
