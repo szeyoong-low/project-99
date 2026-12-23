@@ -25,6 +25,9 @@ jobs:
       # compose.yaml requires these variables; the example values suit CI.
       - run: cp .env.example .env
 
+      # A throwaway Grafana admin password, at the path .env.example names.
+      - run: openssl rand -base64 32 > .grafana_admin_password.txt
+
       - run: scripts/check-config.sh
 
       - run: scripts/run-tests.sh
