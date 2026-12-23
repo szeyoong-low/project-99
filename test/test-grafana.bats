@@ -25,26 +25,18 @@ data_source_healthy() {
   poll_until data_source_healthy prometheus
 }
 
-# Public interface smoke test
+# Public interface smoke test, through Caddy
 
-SUCCESS="200 OK"
-REFUSED="401 Unauthorized|403 Forbidden"
+REFUSED="401 Unauthorized|$FORBIDDEN"
 JSON_HEADER=(--header "Content-Type: application/json")
-HTTP_VERSION="HTTP/1.1"
 
 NAMESPACE=default
 DASHBOARD_NAME=probes
-DASHBOARDS="/apis/dashboard.grafana.app/v2/namespaces/$NAMESPACE/dashboards"
+DASHBOARDS="$BASE_URL/apis/dashboard.grafana.app/v2/namespaces/$NAMESPACE/dashboards"
 
-assert_status() {
-  local expected=$1 endpoint=${2#/}
-  shift 2
-  run wget -S -O /dev/null "$@" "$GRAFANA_URL/$endpoint"
-  grep -qE "$HTTP_VERSION ($expected)" <<<"$output" || {
-    echo "expected: $expected"
-    echo "got: $(grep -m1 "$HTTP_VERSION" <<<"$output" || echo "$output")"
-    return 1
-  }
+@test "http redirects to https" {
+  assert_status "$REDIRECT" "http://$SITE_HOST/"
+  grep -qF "Location: $BASE_URL/" <<<"$output"
 }
 
 @test "anonymous GET of the Probes dashboard returns 200" {
@@ -62,18 +54,18 @@ assert_status() {
 }
 
 @test "logging in as admin with the password admin fails" {
-  assert_status "$REFUSED" /login "${JSON_HEADER[@]}" \
+  assert_status "$REFUSED" "$BASE_URL/login" "${JSON_HEADER[@]}" \
     --post-data '{"user":"admin","password":"admin"}'
 }
 
 @test "logging in as admin with the password from the secret file succeeds" {
   local password
   password=$(</run/secrets/grafana_admin_password)
-  assert_status "$SUCCESS" /login "${JSON_HEADER[@]}" \
+  assert_status "$SUCCESS" "$BASE_URL/login" "${JSON_HEADER[@]}" \
     --post-data "{\"user\":\"admin\",\"password\":\"$password\"}"
 }
 
 @test "signing up is refused" {
-  assert_status "$REFUSED" /api/user/signup "${JSON_HEADER[@]}" \
+  assert_status "$REFUSED" "$BASE_URL/api/user/signup" "${JSON_HEADER[@]}" \
     --post-data '{"email":"test@example.com"}'
 }
