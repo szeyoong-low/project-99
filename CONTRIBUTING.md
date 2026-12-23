@@ -12,9 +12,17 @@
 
 2. Create a `.env` file in the project root. You may copy `.env.example`.
 
-3. Run `docker compose up -d` from the project root. **DO NOT** run `docker compose down` with the `-v` flag.
+3. Create the Grafana admin password file, once per clone, from the project root:
 
-4. Open the dashboard at `http://<HOST_IP>:<GRAFANA_PORT>/d/probes` (by default <http://127.0.0.1:3000/d/probes>). There is no login: anyone who can reach that port can view and edit dashboards, so keep `HOST_IP` on localhost.
+   ```bash
+   openssl rand -base64 32 > .grafana_admin_password.txt
+   ```
+
+   Git ignores this file. If you want it elsewhere, set `GRAFANA_ADMIN_PASSWORD_FILE` in `.env`. Grafana doesn't run as your user, so its container user must be able to read the file.
+
+4. Run `docker compose up -d` from the project root. **DO NOT** run `docker compose down` with the `-v` flag.
+
+5. Open the dashboard at `http://<HOST_IP>:<GRAFANA_PORT>/d/probes` (by default <http://127.0.0.1:3000/d/probes>). Viewing needs no login, but editing does (see [Dashboards](#dashboards)). Prometheus has no login at all, so keep `HOST_IP` on localhost.
 
 ## Development
 
@@ -24,11 +32,13 @@ The dashboard files in `src/grafana/dashboards/` are the source of truth. Grafan
 
 To change a dashboard, follow *save → export → commit*:
 
-1. Edit the dashboard in the Grafana UI and save it.
+1. Log in at `http://<HOST_IP>:<GRAFANA_PORT>/login` as `admin`, with the password in `.grafana_admin_password.txt`. Without a login you are a Viewer, who can't save changes.
 
-2. Run `./scripts/export-dashboards.sh` from the project root, with the stack up. It overwrites the files in `src/grafana/dashboards/` with what Grafana holds.
+2. Edit the dashboard in the Grafana UI and save it.
 
-3. Check `git diff`, then commit.
+3. Run `./scripts/export-dashboards.sh` from the project root, with the stack up. It needs no password, because a Viewer can read dashboards. It overwrites the files in `src/grafana/dashboards/` with what Grafana holds.
+
+4. Check `git diff`, then commit.
 
 Export before anything recreates the Grafana container, because Grafana keeps no volume and **an unexported save is lost** on:
 

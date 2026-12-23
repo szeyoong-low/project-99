@@ -63,7 +63,7 @@ services:
       # Docker would set HOME=/, where gcx can't create .config/gcx/.
       - HOME=/tmp
       # Fixed by the Compose network, not by the host, so not in .env.
-      # No credentials: anonymous Editor can read dashboards.
+      # No credentials: anonymous Viewer can read dashboards.
       - GRAFANA_SERVER=http://grafana:3000
       # Self-hosted Grafana needs an org; anonymous users are in org 1.
       - GRAFANA_ORG_ID=1
