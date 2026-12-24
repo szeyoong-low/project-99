@@ -35,7 +35,7 @@ DASHBOARD_NAME=probes
 DASHBOARDS="$BASE_URL/apis/dashboard.grafana.app/v2/namespaces/$NAMESPACE/dashboards"
 
 @test "http redirects to https" {
-  assert_status "$REDIRECT" "http://$SITE_HOST/"
+  assert_status "$REDIRECT" "http://$LOCAL_DOMAIN/"
   grep -qF "Location: $BASE_URL/" <<<"$output"
 }
 

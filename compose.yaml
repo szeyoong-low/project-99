@@ -11,6 +11,11 @@ services:
         "--config.file=/etc/prometheus/prometheus.yml",
         "--storage.tsdb.path=/var/prometheus",
         "--storage.tsdb.retention.time=90d",
+        "--web.external-url=https://${SITE_DOMAIN:?}/prometheus/",
+        "--web.route-prefix=/",
+        "--query.max-concurrency=2",
+        "--query.timeout=30s",
+        "--query.max-samples=50000000",
       ]
     ports:
       - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"
@@ -39,6 +44,7 @@ services:
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_SECURITY_ADMIN_PASSWORD=$$__file{/run/secrets/grafana_admin_password}
+      - GF_SERVER_ROOT_URL=https://${SITE_DOMAIN:?}/
     secrets:
       - grafana_admin_password
 
@@ -71,6 +77,20 @@ services:
 
   caddy:
     image: dhi.io/caddy:2.11@sha256:30e5d672d8445178f6781ea16521bafaf672c40119bd866b22372c977441794a
+    volumes:
+      - ./src/caddy:/etc/caddy:ro
+    ports:
+      - ${HTTP_PORT:?}:${HTTP_PORT:?}
+      - ${HTTPS_PORT:?}:${HTTPS_PORT:?}
+    networks:
+      default:
+        aliases:
+          - ${LOCAL_DOMAIN:?}
+    environment:
+      - HTTP_PORT=${HTTP_PORT:?}
+      - HTTPS_PORT=${HTTPS_PORT:?}
+      - SITE_DOMAIN=${SITE_DOMAIN:?}
+      - LOCAL_DOMAIN=${LOCAL_DOMAIN:?}
 
   jq:
     image: ghcr.io/jqlang/jq:1.8.1@sha256:4f34c6d23f4b1372ac789752cc955dc67c2ae177eb1b5860b75cdc5091ce6f91
@@ -84,6 +104,9 @@ services:
     # Pass args to entrypoint. Given a directory, Bats runs every
     # .bats file inside
     command: /test
+    environment:
+      - LOCAL_DOMAIN=${LOCAL_DOMAIN:?}
+
     secrets:
       - grafana_admin_password
 

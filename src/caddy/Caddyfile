@@ -1,0 +1,51 @@
+(deny_access) {
+	respond "Access denied" 403 {
+		close
+	}
+}
+
+{$SITE_DOMAIN}, {$LOCAL_DOMAIN} {
+	redir /prometheus /prometheus/ 308
+
+	handle_path /prometheus/* {
+		route {
+			@ready {
+				method GET
+				path /-/ready
+			}
+			handle @ready {
+				reverse_proxy prometheus:9090
+			}
+
+			# A mid-path * makes trailing * match exactly 1 segment
+			@denied path /-/* /api/v1/admin/* /api/v1/write /api/v1/otlp/*
+			handle @denied {
+				import deny_access
+			}
+
+			@query_post {
+				method POST
+				path /api/v1/query /api/v1/query_range /api/v1/series /api/v1/labels
+			}
+			handle @query_post {
+				reverse_proxy prometheus:9090
+			}
+
+			@read_only {
+				method GET
+				path / /query /assets/* /favicon.svg /api/v1/*
+			}
+			handle @read_only {
+				reverse_proxy prometheus:9090
+			}
+
+			handle {
+				import deny_access
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy grafana:3000
+	}
+}

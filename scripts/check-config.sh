@@ -23,6 +23,9 @@ if grep -nE '^[^#]*@' "${rules[@]}" >&2; then
 fi
 
 docker compose run --rm --no-deps \
+    caddy validate --config /etc/caddy/Caddyfile
+
+docker compose run --rm --no-deps \
     --entrypoint promtool prometheus \
     check config --lint-fatal \
     /etc/prometheus/prometheus.yml

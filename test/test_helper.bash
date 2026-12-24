@@ -7,8 +7,7 @@ GRAFANA_URL=http://grafana:3000
 # The public interface: Caddy, by its network alias. Caddy issues its own
 # certificate for a *.localhost address, and picks the site by hostname, so
 # http://caddy wouldn't work.
-SITE_HOST=project-99.localhost
-BASE_URL=https://$SITE_HOST
+BASE_URL="https://$LOCAL_DOMAIN"
 
 # Runs the given command until it succeeds, or fails once DEADLINE (epoch
 # seconds) has passed. Waits POLL_INTERVAL_SECONDS between tries. Each suite
