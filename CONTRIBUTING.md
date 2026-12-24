@@ -8,6 +8,8 @@
 
 3. Only to run `scripts/bootstrap-azure.sh`: install the [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) on the host.
 
+4. Only to run `tofu plan` or `tofu apply`: install the Azure CLI, and [OpenTofu](https://opentofu.org/docs/intro/install/) at the exact version in `infra/versions.tf`. `./scripts/check-config.sh` doesn't need either, because it runs OpenTofu in a container.
+
 ### Steps
 
 1. Clone the repository.

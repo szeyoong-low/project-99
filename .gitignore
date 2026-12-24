@@ -4,3 +4,6 @@
 .implement-learn
 
 .grafana_admin_password.txt
+
+# OpenTofu's downloaded providers
+.terraform/

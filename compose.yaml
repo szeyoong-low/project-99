@@ -110,6 +110,19 @@ services:
     secrets:
       - grafana_admin_password
 
+  # Run by scripts/check-config.sh, for checks that need no credentials.
+  # `plan` and `apply` run on the host instead: the azurerm provider's CLI
+  # login needs `az`, which this image doesn't have.
+  tofu:
+    build: ./infra
+    profiles: [infra]
+    working_dir: /infra
+    environment:
+      # The host user has no account in the image, so no home folder either.
+      - HOME=/tmp
+    volumes:
+      - ./infra:/infra
+
 volumes:
   prometheus-data:
 

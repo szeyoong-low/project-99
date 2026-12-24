@@ -43,3 +43,15 @@ docker compose run --rm --no-deps \
     --entrypoint promtool prometheus \
     test rules \
     "${tests[@]/#test\/prometheus/\/test\/prometheus}"
+
+# Each run is a new container, but .terraform/ stays in infra/ between runs.
+# Runs as the host user, so that they own .terraform/.
+# --build, because `run` alone never rebuilds after a Dockerfile change.
+tofu() {
+    docker compose run --rm --build --user "$(id -u):$(id -g)" tofu "$@"
+}
+
+tofu fmt -check -diff -recursive
+# Validating needs the providers but not the state, so no credentials.
+tofu init -backend=false -input=false -lockfile=readonly
+tofu validate
