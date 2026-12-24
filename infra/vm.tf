@@ -27,7 +27,7 @@ resource "azurerm_linux_virtual_machine" "production" {
   os_disk {
     name                 = "osdisk-doc-status-production"
     storage_account_type = "Premium_LRS"
-    disk_size_gb         = 64 # P6, in the free offer
+    disk_size_gb         = 64          # P6, in the free offer
     caching              = "ReadWrite" # Remote disk -> local host SSD (Azure-managed)
   }
 

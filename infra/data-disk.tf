@@ -17,6 +17,6 @@ resource "azurerm_managed_disk" "data" {
 resource "azurerm_virtual_machine_data_disk_attachment" "data" {
   managed_disk_id    = azurerm_managed_disk.data.id
   virtual_machine_id = azurerm_linux_virtual_machine.production.id
-  lun                = 0 # cloud-init.yml looks for the disk here
+  lun                = 0          # cloud-init.yml looks for the disk here
   caching            = "ReadOnly" # No write ahead from local SSD -> remote disk
 }
