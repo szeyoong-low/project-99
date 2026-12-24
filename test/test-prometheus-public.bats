@@ -55,6 +55,10 @@ PUBLIC_PROMETHEUS_URL="$BASE_URL/prometheus"
     --post-data ""
 }
 
+# Loads 2 million samples, over --query.max-samples but far below its default
+# of 50 million. The subquery makes its own samples, so the test doesn't depend
+# on stored data. A query stopped by --query.timeout would get 503 instead.
 @test "a huge query fails fast" {
-  skip "TODO: write once --query.max-samples is measured and set"
+  assert_status "$UNPROCESSABLE" "$PUBLIC_PROMETHEUS_URL/api/v1/query" \
+    --post-data "query=count_over_time(vector(1)[2000000s:1s])"
 }

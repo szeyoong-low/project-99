@@ -15,7 +15,7 @@ services:
         "--web.route-prefix=/",
         "--query.max-concurrency=2",
         "--query.timeout=30s",
-        "--query.max-samples=50000000",
+        "--query.max-samples=1000000",
       ]
     ports:
       - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"

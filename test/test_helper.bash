@@ -23,6 +23,7 @@ poll_until() {
 SUCCESS="200 OK"
 REDIRECT="308 Permanent Redirect"
 FORBIDDEN="403 Forbidden"
+UNPROCESSABLE="422 Unprocessable Entity"
 HTTP_VERSION="HTTP/1.1"
 
 # Checks the status of the first response from a URL, before any redirect.
