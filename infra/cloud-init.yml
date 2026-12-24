@@ -1,0 +1,81 @@
+#cloud-config
+
+# Only what rarely changes, because editing this file replaces the VM.
+# The checkout, the secrets and `docker compose up` are the deploy script's job
+# as they run on every deploy.
+
+# Rule of thumb: for systems with < 2 GiB of RAM, provision swap space 2x memory
+# https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/managing_storage_devices/getting-started-with-swap_managing-storage-devices
+swap:
+  filename: /swapfile
+  size: 2G
+  maxsize: 2G
+
+write_files:
+  # Without a limit, container logs would fill the OS disk
+  - path: /etc/docker/daemon.json
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": { "max-size": "10m", "max-file": "3" }
+      }
+
+  # Not disk_setup, fs_setup and mounts: they run early in the boot, but
+  # OpenTofu can only attach the data disk once the VM exists, which happens
+  # asynchronously (simultaneously with this script).
+  - path: /usr/local/sbin/setup-data-disk
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+
+      disk=/dev/disk/azure/scsi1/lun0
+      label=doc-status-data
+
+      # Up to 15 minutes for OpenTofu to attach the disk
+      for _ in {1..180}; do
+        [[ -b "$disk" ]] && break
+        sleep 5
+      done
+      [[ -b "$disk" ]] || { echo "error: no data disk at LUN 0" >&2; exit 1; }
+
+      # Only ever format a blank disk. A disk that outlived its last VM has a
+      # signature. An assignment, so a failed read stops the script instead of
+      # looking blank.
+      signatures="$(wipefs --noheadings "$disk")"
+      if [[ -z "$signatures" ]]; then
+        mkfs.ext4 -L "$label" "$disk"
+        udevadm settle
+      fi
+
+      # nofail: a missing disk mustn't stop the VM from booting.
+      # x-systemd.before: containers restart only once their data is mounted.
+      if ! grep -q "^LABEL=$label " /etc/fstab; then
+        echo "LABEL=$label /data ext4 defaults,nofail,x-systemd.before=docker.service 0 2" >> /etc/fstab
+      fi
+      mkdir -p /data
+      systemctl daemon-reload
+      mountpoint -q /data || mount /data
+
+      # The user that both the Prometheus and Caddy images run as, from
+      # `docker image inspect --format '{{.Config.User}}'`
+      install -d -o 65532 -g 65532 /data/prometheus /data/caddy
+
+# https://docs.docker.com/engine/install/ubuntu/
+apt:
+  sources:
+    docker.list:
+      source: deb [arch=amd64 signed-by=$KEY_FILE] https://download.docker.com/linux/ubuntu $RELEASE stable
+      keyid: 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+
+packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+# Runs as root at the end of first boot, so its failure is the one that
+# `cloud-init status --wait` reports
+runcmd:
+  - [/usr/local/sbin/setup-data-disk]
