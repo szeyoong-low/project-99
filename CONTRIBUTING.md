@@ -66,6 +66,18 @@ New rules only record from the moment Prometheus loads them. To fill them in fro
 
 The script doesn't look for holes inside a rule's history. If a run fails partway, read the comment at the top of the script before re-running: it can leave a hole that a re-run skips, and the comment says how to fill it.
 
+### Infrastructure
+
+`infra/` holds Production's Azure resources, one file per part. To see what a change would do, log in with `az login`, then from `infra/`:
+
+```bash
+export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+tofu init
+tofu plan
+```
+
+Read the plan before any `tofu apply`. Any edit to `cloud-init.yml` replaces the VM. That takes Production down for a few minutes, but keeps the data disk and the IP address.
+
 ### Git hooks
 
 Before each push, a hook checks the config and runs the integration tests. It is managed by [lefthook](https://lefthook.dev/).
