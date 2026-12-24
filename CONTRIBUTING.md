@@ -6,6 +6,8 @@
 
 2. Authenticate with Docker Hub's hardened image container registry via `docker login dhi.io`.
 
+3. Only to run `scripts/bootstrap-azure.sh`: install the [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) on the host.
+
 ### Steps
 
 1. Clone the repository.
