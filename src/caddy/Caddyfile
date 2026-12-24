@@ -1,3 +1,7 @@
+(forward_to_prometheus) {
+	reverse_proxy prometheus:9090
+}
+
 (deny_access) {
 	respond "Access denied" 403 {
 		close
@@ -14,7 +18,7 @@
 				path /-/ready
 			}
 			handle @ready {
-				reverse_proxy prometheus:9090
+				import forward_to_prometheus
 			}
 
 			# A mid-path * makes trailing * match exactly 1 segment
@@ -28,7 +32,7 @@
 				path /api/v1/query /api/v1/query_range /api/v1/series /api/v1/labels
 			}
 			handle @query_post {
-				reverse_proxy prometheus:9090
+				import forward_to_prometheus
 			}
 
 			@read_only {
@@ -36,7 +40,7 @@
 				path / /query /assets/* /favicon.svg /api/v1/*
 			}
 			handle @read_only {
-				reverse_proxy prometheus:9090
+				import forward_to_prometheus
 			}
 
 			handle {
