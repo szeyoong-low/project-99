@@ -4,6 +4,23 @@
 name: project-99
 
 services:
+  caddy:
+    image: dhi.io/caddy:2.11@sha256:30e5d672d8445178f6781ea16521bafaf672c40119bd866b22372c977441794a
+    volumes:
+      - ./src/caddy:/etc/caddy:ro
+    ports:
+      - ${HTTP_PORT:?}:${HTTP_PORT:?}
+      - ${HTTPS_PORT:?}:${HTTPS_PORT:?}
+    networks:
+      default:
+        aliases:
+          - ${LOCAL_DOMAIN:?}
+    environment:
+      - HTTP_PORT=${HTTP_PORT:?}
+      - HTTPS_PORT=${HTTPS_PORT:?}
+      - SITE_DOMAIN=${SITE_DOMAIN:?}
+      - LOCAL_DOMAIN=${LOCAL_DOMAIN:?}
+
   prometheus:
     image: dhi.io/prometheus:3.17.0@sha256:187fe25def08739cb51d06fe48de208d757d2d70f8b12a49abe72be2a1a05e38
     command:
@@ -74,23 +91,6 @@ services:
       # Self-hosted Grafana needs an org; anonymous users are in org 1.
       - GRAFANA_ORG_ID=1
       - GCX_TELEMETRY=disabled
-
-  caddy:
-    image: dhi.io/caddy:2.11@sha256:30e5d672d8445178f6781ea16521bafaf672c40119bd866b22372c977441794a
-    volumes:
-      - ./src/caddy:/etc/caddy:ro
-    ports:
-      - ${HTTP_PORT:?}:${HTTP_PORT:?}
-      - ${HTTPS_PORT:?}:${HTTPS_PORT:?}
-    networks:
-      default:
-        aliases:
-          - ${LOCAL_DOMAIN:?}
-    environment:
-      - HTTP_PORT=${HTTP_PORT:?}
-      - HTTPS_PORT=${HTTPS_PORT:?}
-      - SITE_DOMAIN=${SITE_DOMAIN:?}
-      - LOCAL_DOMAIN=${LOCAL_DOMAIN:?}
 
   jq:
     image: ghcr.io/jqlang/jq:1.8.1@sha256:4f34c6d23f4b1372ac789752cc955dc67c2ae177eb1b5860b75cdc5091ce6f91
