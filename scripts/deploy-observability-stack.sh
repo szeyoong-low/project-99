@@ -3,10 +3,10 @@ set -euo pipefail
 
 # Pre: run from up-to-date repo root as root user through Azure Run Command
 
-KEYVAULT_NAME="kv-doc-status-bootstrap"
-DOCKERHUB_TOKEN_NAME="dockerhub-token"
-GRAFANA_PASSWORD_NAME="grafana-admin-password"
-GRAFANA_UID=65532
+readonly KEYVAULT_NAME="kv-doc-status-bootstrap"
+readonly DOCKERHUB_TOKEN_NAME="dockerhub-token"
+readonly GRAFANA_PASSWORD_NAME="grafana-admin-password"
+readonly GRAFANA_UID=65532
 
 get_secret () {
     az keyvault secret show --vault-name "$KEYVAULT_NAME" --name "$1" \

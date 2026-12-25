@@ -43,14 +43,14 @@ set -euo pipefail
 #
 # Run it at least 3 hours after the rules were deployed (HEAD_SECONDS).
 
-RULES_DIR=/etc/prometheus/rules  # where compose.yaml mounts src/prometheus/rules
-DATA_DIR=/var/prometheus         # --storage.tsdb.path in compose.yaml
-URL=http://localhost:9090        # from inside the container
+readonly RULES_DIR=/etc/prometheus/rules  # where compose.yaml mounts src/prometheus/rules
+readonly DATA_DIR=/var/prometheus         # --storage.tsdb.path in compose.yaml
+readonly URL=http://localhost:9090        # from inside the container
 
 # A file's rules "reach" the first Probe if their first sample is no later
 # than this after it. The london-day rules first write up to two minutes after
 # the first Probe on their own. Matches SLACK_SECONDS in test/test-backfill.bats.
-SLACK_SECONDS=300
+readonly SLACK_SECONDS=300
 
 # Prometheus still holds about the last 3 hours in memory, in the head block.
 # On its next start, it drops head samples older than the newest block's end,
@@ -61,12 +61,12 @@ SLACK_SECONDS=300
 # OpenMetrics backfills (https://prometheus.io/docs/prometheus/latest/storage/#backfilling-from-openmetrics-format).
 # Rule backfills write blocks the same way. So a file's gap must end at least
 # this long ago.
-HEAD_SECONDS=$((3 * 3600))
+readonly HEAD_SECONDS=$((3 * 3600))
 
 # How long to wait for the stack's first samples, and for backfilled blocks
 # to become queryable.
-TIMEOUT_SECONDS=180
-POLL_INTERVAL_SECONDS=5
+readonly TIMEOUT_SECONDS=180
+readonly POLL_INTERVAL_SECONDS=5
 
 promtool() {
     docker compose exec -T prometheus promtool "$@"

@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Usage: the whole command to be executed must be wrapped in quotes
 
-PRODUCTION_RESOURCE_GROUP_NAME="rg-doc-status-production"
-VM_NAME="vm-doc-status-production"
+readonly PRODUCTION_RESOURCE_GROUP_NAME="rg-doc-status-production"
+readonly VM_NAME="vm-doc-status-production"
 
 az vm run-command invoke -g "$PRODUCTION_RESOURCE_GROUP_NAME" \
     -n "$VM_NAME" --command-id RunShellScript --scripts "$@" |

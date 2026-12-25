@@ -19,6 +19,7 @@ services:
           create_host_path: false
 
   blackbox:
+    command: ["--config.file=/etc/blackbox_exporter/config.yml"]
     restart: always
 
   grafana:

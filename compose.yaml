@@ -66,6 +66,7 @@ services:
 
   blackbox:
     image: dhi.io/blackbox-exporter:0.30.0@sha256:de9c85456deb9eacbad258e61e20d7b40cdb60fdb889d8784cf91bc94b5fec3a
+    command: ["--config.file=/etc/blackbox_exporter/config.dev.yml"]
     volumes:
       - ./src/blackbox:/etc/blackbox_exporter:ro
 

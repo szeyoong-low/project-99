@@ -5,9 +5,9 @@ set -euo pipefail
 # Note: this script is idempotent. It skips a secret that already exists.
 # To rotate one, run `az keyvault secret set` by hand, which adds a new version.
 
-KEYVAULT_NAME="kv-doc-status-bootstrap"
-DOCKERHUB_TOKEN_NAME="dockerhub-token"
-GRAFANA_PASSWORD_NAME="grafana-admin-password"
+readonly KEYVAULT_NAME="kv-doc-status-bootstrap"
+readonly DOCKERHUB_TOKEN_NAME="dockerhub-token"
+readonly GRAFANA_PASSWORD_NAME="grafana-admin-password"
 
 # An assignment, so a failed listing stops the script instead of looking empty
 existing="$(az keyvault secret list --vault-name "$KEYVAULT_NAME" \

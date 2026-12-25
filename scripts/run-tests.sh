@@ -19,7 +19,7 @@ docker compose run --rm bats
 # Runs after Bats, whose data source health check waits until Grafana is up,
 # so the dashboards have been provisioned by now.
 
-EXPORT_DIR=$(mktemp -d)
-trap 'rm -rf "$EXPORT_DIR"' EXIT
-./scripts/export-dashboards.sh "$EXPORT_DIR"
-diff -r "$EXPORT_DIR" "./src/grafana/dashboards/"
+export_dir=$(mktemp -d)
+trap 'rm -rf "$export_dir"' EXIT
+./scripts/export-dashboards.sh "$export_dir"
+diff -r "$export_dir" "./src/grafana/dashboards/"

@@ -5,6 +5,8 @@ shopt -s nullglob
 # Pre: run from the project root, with a `.env` file in place.
 # The stack need not be running: each check starts a one-off container.
 
+source ./scripts/utility.sh
+
 # Globs expand on the host (the image has no shell), so match the host
 # paths, then map them to where compose.yaml mounts them in the container.
 rules=(src/prometheus/rules/*.yml)
@@ -40,24 +42,38 @@ assert_production "data must be strict bind mounts on the data disk" '
     | (map(.source) | sort) == ["/data/caddy", "/data/prometheus"]
       and all(.bind.create_host_path == false)'
 
-docker compose run --rm --no-deps \
+assert_production "Blackbox must use config.yml, not the dev config" '
+    .services.blackbox.command == ["--config.file=/etc/blackbox_exporter/config.yml"]'
+
+docker_run_onetime \
     caddy validate --config /etc/caddy/Caddyfile
 
-docker compose run --rm --no-deps \
+docker_run_onetime \
     --entrypoint promtool prometheus \
     check config --lint-fatal \
     /etc/prometheus/prometheus.yml
 
-docker compose run --rm --no-deps \
+docker_run_onetime \
     blackbox --config.check \
     --config.file=/etc/blackbox_exporter/config.yml
 
-docker compose run --rm --no-deps \
+docker_run_onetime \
+    blackbox --config.check \
+    --config.file=/etc/blackbox_exporter/config.dev.yml
+
+# Blackbox can't expand environment variables in its config, so there are two
+# files. They must be identical apart from the User-Agent.
+diff -u \
+    <(sed 's/User-Agent: doc-status$/User-Agent: doc-status-dev-X/' src/blackbox/config.yml) \
+    <(sed -E 's/(User-Agent: doc-status-dev-).+$/\1X/' src/blackbox/config.dev.yml) >&2 ||
+    { echo "error: the Blackbox configs may only differ in their User-Agent" >&2; exit 1; }
+
+docker_run_onetime \
     --entrypoint promtool prometheus \
     check rules --lint-fatal \
     "${rules[@]/#src\/prometheus/\/etc\/prometheus}"
 
-docker compose run --rm --no-deps \
+docker_run_onetime \
     --entrypoint promtool prometheus \
     test rules \
     "${tests[@]/#test\/prometheus/\/test\/prometheus}"
