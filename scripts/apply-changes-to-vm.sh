@@ -12,4 +12,4 @@ cd "$REPO_DIR"
 git fetch origin
 git checkout --detach "${COMMIT_SHA:?must be passed as a Run Command parameter}"
 
-./scripts/deploy.sh
+./scripts/deploy-observability-stack.sh

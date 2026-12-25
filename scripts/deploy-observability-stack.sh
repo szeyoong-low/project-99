@@ -33,6 +33,3 @@ docker compose restart caddy blackbox grafana
 docker compose kill -s SIGHUP prometheus
 
 ./scripts/backfill-rules.sh
-
-# logs to the host, and prints a short verdict.
-echo "done"
