@@ -7,7 +7,10 @@ services:
   caddy:
     image: dhi.io/caddy:2.11@sha256:30e5d672d8445178f6781ea16521bafaf672c40119bd866b22372c977441794a
     volumes:
-      - ./src/caddy:/etc/caddy:ro
+      - type: bind
+        source: ./src/caddy
+        target: /etc/caddy
+        read_only: true
     ports:
       - ${HTTP_PORT:?}:${HTTP_PORT:?}
       - ${HTTPS_PORT:?}:${HTTPS_PORT:?}
@@ -37,9 +40,17 @@ services:
     ports:
       - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"
     volumes:
-      - ./src/prometheus:/etc/prometheus:ro
-      - ./test/prometheus:/test/prometheus:ro
-      - prometheus-data:/var/prometheus
+      - type: bind
+        source: ./src/prometheus
+        target: /etc/prometheus
+        read_only: true
+      - type: bind
+        source: ./test/prometheus
+        target: /test/prometheus
+        read_only: true
+      - type: volume
+        source: prometheus-data
+        target: /var/prometheus
 
   blackbox:
     image: dhi.io/blackbox-exporter:0.30.0@sha256:de9c85456deb9eacbad258e61e20d7b40cdb60fdb889d8784cf91bc94b5fec3a
@@ -51,8 +62,14 @@ services:
     ports:
       - "${HOST_IP:?}:${GRAFANA_PORT:?}:3000"
     volumes:
-      - ./src/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./src/grafana/dashboards:/etc/grafana/dashboards:ro
+      - type: bind
+        source: ./src/grafana/provisioning
+        target: /etc/grafana/provisioning
+        read_only: true
+      - type: bind
+        source: ./src/grafana/dashboards
+        target: /etc/grafana/dashboards
+        read_only: true
       # No Docker volume: every recreate starts from the files alone.
       # Unexported UI saves are lost on any recreate.
       # Credentials come from config, never from tokens created in the UI.
@@ -100,7 +117,10 @@ services:
     image: bats/bats:1.14.0@sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f
     profiles: [test]
     volumes:
-      - ./test:/test:ro
+      - type: bind
+        source: ./test
+        target: /test
+        read_only: true
     # Pass args to entrypoint. Given a directory, Bats runs every
     # .bats file inside
     command: /test
@@ -120,7 +140,9 @@ services:
       # The host user has no account in the image, so no home folder either.
       HOME: /tmp
     volumes:
-      - ./infra:/infra
+      - type: bind
+        source: ./infra
+        target: /infra
 
 volumes:
   prometheus-data:
