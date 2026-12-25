@@ -30,6 +30,10 @@
 
 ## Development
 
+### Blackbox
+
+In [config.dev.yml](./src/blackbox/config.dev.yml), set the `User-Agent` header to `doc-status-dev-<shortcode>`.
+
 ### Dashboards
 
 The dashboard files in `src/grafana/dashboards/` are the source of truth. Grafana loads them on start and rescans them every 10 seconds. Its own database is only a scratch buffer.
