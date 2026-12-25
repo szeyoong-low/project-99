@@ -14,7 +14,7 @@
 
 1. Clone the repository.
 
-2. Create a `.env` file in the project root. You may copy `.env.example`.
+2. Create a `.env` file in the project root. You may copy `.env.development`.
 
 3. Create the Grafana admin password file, once per clone, from the project root:
 
