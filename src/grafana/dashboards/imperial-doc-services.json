@@ -93,6 +93,7 @@
               "fieldConfig": {
                 "defaults": {
                   "color": {
+                    "fixedColor": "#ad46ff",
                     "mode": "thresholds"
                   },
                   "mappings": [
@@ -141,8 +142,8 @@
                 "overrides": []
               },
               "options": {
-                "colorMode": "value",
-                "graphMode": "none",
+                "colorMode": "background",
+                "graphMode": "area",
                 "justifyMode": "auto",
                 "orientation": "auto",
                 "percentChangeColorMode": "standard",
@@ -448,22 +449,9 @@
                 "kind": "ElementReference",
                 "name": "panel-3"
               },
-              "height": 8,
-              "width": 12,
+              "height": 10,
+              "width": 24,
               "x": 0,
-              "y": 0
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-1"
-              },
-              "height": 8,
-              "width": 12,
-              "x": 12,
               "y": 0
             }
           },
@@ -474,10 +462,23 @@
                 "kind": "ElementReference",
                 "name": "panel-2"
               },
-              "height": 8,
+              "height": 10,
               "width": 12,
               "x": 0,
-              "y": 8
+              "y": 10
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-1"
+              },
+              "height": 10,
+              "width": 12,
+              "x": 12,
+              "y": 10
             }
           },
           {
@@ -487,10 +488,10 @@
                 "kind": "ElementReference",
                 "name": "panel-5"
               },
-              "height": 8,
+              "height": 10,
               "width": 12,
-              "x": 12,
-              "y": 8
+              "x": 0,
+              "y": 20
             }
           }
         ]
