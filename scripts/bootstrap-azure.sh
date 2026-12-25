@@ -32,9 +32,10 @@ if ! az account get-access-token --tenant "${AZURE_TENANT_ID:?}" --output none 2
 fi
 az account set --subscription "${AZURE_SUBSCRIPTION_ID:?}"
 
-# The last four are for infra/: the deploy identity can't register providers
+# The last five are for infra/: the deploy identity can't register providers
 for provider in Microsoft.Storage Microsoft.KeyVault Microsoft.ManagedIdentity \
-    Microsoft.Compute Microsoft.Network Microsoft.DataProtection Microsoft.Consumption; do
+    Microsoft.Compute Microsoft.Network Microsoft.DataProtection Microsoft.Consumption \
+    Microsoft.Insights; do
   az provider register --namespace "$provider" --wait
 done
 
