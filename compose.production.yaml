@@ -1,0 +1,29 @@
+services:
+  caddy:
+    restart: always
+    volumes:
+      - type: bind
+        source: /data/caddy
+        target: /data
+        bind:
+          create_host_path: false
+
+  prometheus:
+    ports: !reset []
+    restart: always
+    volumes:
+      - type: bind
+        source: /data/prometheus
+        target: /var/prometheus
+        bind:
+          create_host_path: false
+
+  blackbox:
+    restart: always
+
+  grafana:
+    ports: !reset []
+    mem_limit: 600m # 1GB memory, 2GB swap
+    restart: always
+
+volumes: !reset []
