@@ -2,6 +2,8 @@
 
 A grassroots initiative to help Imperial Computing achieve enterprise-grade site reliability.
 
+**See the live dashboard at <https://doc-status.online>.** It shows whether GitLab, LabTS and Scientia are up, and needs no login. You can also query the raw data in [Prometheus](https://doc-status.online/prometheus/).
+
 ## Problem statement
 
 [Imperial College London's Department of Computing](https://www.imperial.ac.uk/computing/) hosts all of their teaching and research services on-prem. Their infrastructure is struggling to keep up with users' needs.
