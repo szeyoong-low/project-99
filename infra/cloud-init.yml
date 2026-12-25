@@ -61,12 +61,16 @@ write_files:
       # `docker image inspect --format '{{.Config.User}}'`
       install -d -o 65532 -g 65532 /data/prometheus /data/caddy
 
-# https://docs.docker.com/engine/install/ubuntu/
 apt:
   sources:
+    # https://docs.docker.com/engine/install/ubuntu/
     docker.list:
       source: deb [arch=amd64 signed-by=$KEY_FILE] https://download.docker.com/linux/ubuntu $RELEASE stable
       keyid: 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+    # https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-linux?pivots=apt
+    azure-cli.list:
+      source: deb [arch=amd64 signed-by=$KEY_FILE] https://packages.microsoft.com/repos/azure-cli/ $RELEASE main
+      keyid: BC528686B50D79E339D3721CEB3E94ADBE1229CF
 
 packages:
   - docker-ce
@@ -74,6 +78,7 @@ packages:
   - containerd.io
   - docker-buildx-plugin
   - docker-compose-plugin
+  - azure-cli
 
 # Runs as root at the end of first boot, so its failure is the one that
 # `cloud-init status --wait` reports
