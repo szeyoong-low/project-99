@@ -49,6 +49,8 @@
 		}
 	}
 
+	redir / /d/imperial-doc-services
+
 	handle {
 		reverse_proxy grafana:3000
 	}
