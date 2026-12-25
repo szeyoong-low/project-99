@@ -40,6 +40,9 @@ assert_production "data must be strict bind mounts on the data disk" '
     | (map(.source) | sort) == ["/data/caddy", "/data/prometheus"]
       and all(.bind.create_host_path == false)'
 
+assert_production "Blackbox must use config.yml, not the dev config" '
+    .services.blackbox.command == ["--config.file=/etc/blackbox_exporter/config.yml"]'
+
 docker compose run --rm --no-deps \
     caddy validate --config /etc/caddy/Caddyfile
 
@@ -51,6 +54,17 @@ docker compose run --rm --no-deps \
 docker compose run --rm --no-deps \
     blackbox --config.check \
     --config.file=/etc/blackbox_exporter/config.yml
+
+docker compose run --rm --no-deps \
+    blackbox --config.check \
+    --config.file=/etc/blackbox_exporter/config.dev.yml
+
+# Blackbox can't expand environment variables in its config, so there are two
+# files. They must be identical apart from the User-Agent.
+diff -u \
+    <(sed 's/User-Agent: doc-status$/User-Agent: doc-status-dev-X/' src/blackbox/config.yml) \
+    <(sed -E 's/(User-Agent: doc-status-dev-).+$/\1X/' src/blackbox/config.dev.yml) >&2 ||
+    { echo "error: the Blackbox configs may only differ in their User-Agent" >&2; exit 1; }
 
 docker compose run --rm --no-deps \
     --entrypoint promtool prometheus \
