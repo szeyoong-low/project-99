@@ -58,6 +58,8 @@ The dashboard files are always the export script's output. **Never hand-edit or 
 
 If a dashboard file fails to load, Grafana keeps serving the last version that loaded and shows no error in the UI. Watch for errors with `docker compose logs -f grafana | grep provisioning.dashboard`.
 
+Note that Grafana has OpenAPI specs at the `/swagger` endpoint.
+
 ### Recording rules
 
 Recording rules live in `src/prometheus/rules/`, which Compose mounts at `/etc/prometheus/rules/`. Their `promtool test rules` unit tests live in `test/prometheus/`, and `./scripts/check-config.sh` runs them. Per-Day rules follow [ADR-0005](https://github.com/szeyoong-low/project-99/wiki/ADR-0005-Daily-series-per-London-day):
