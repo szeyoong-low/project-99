@@ -6,19 +6,19 @@ set -euo pipefail
 
 source ./.env
 
-BOOTSTRAP_RESOURCE_GROUP_NAME="rg-doc-status-bootstrap"
-PRODUCTION_RESOURCE_GROUP_NAME="rg-doc-status-production"
-STATE_STORAGE_ACCOUNT_NAME="stdocstatustofu"
-OPENTOFU_STORAGE_CONTAINER_NAME="opentofu"
-KEYVAULT_NAME="kv-doc-status-bootstrap"
-VM_IDENTITY_NAME="id-doc-status-vm"
-DEPLOY_IDENTITY_NAME="id-doc-status-deploy"
-DEPLOY_FEDERATED_CREDENTIAL="github-production"
+readonly BOOTSTRAP_RESOURCE_GROUP_NAME="rg-doc-status-bootstrap"
+readonly PRODUCTION_RESOURCE_GROUP_NAME="rg-doc-status-production"
+readonly STATE_STORAGE_ACCOUNT_NAME="stdocstatustofu"
+readonly OPENTOFU_STORAGE_CONTAINER_NAME="opentofu"
+readonly KEYVAULT_NAME="kv-doc-status-bootstrap"
+readonly VM_IDENTITY_NAME="id-doc-status-vm"
+readonly DEPLOY_IDENTITY_NAME="id-doc-status-deploy"
+readonly DEPLOY_FEDERATED_CREDENTIAL="github-production"
 
-STATE_STORAGE_RETENTION_DAYS=30
+readonly STATE_STORAGE_RETENTION_DAYS=30
 
 # For OIDC. `gh api repos/szeyoong-low/project-99/actions/oidc/customization/sub`
-GITHUB_SUBJECT="repo:szeyoong-low@155276011/project-99@1496658933:environment:production"
+readonly GITHUB_SUBJECT="repo:szeyoong-low@155276011/project-99@1496658933:environment:production"
 
 # Usage: assign_role <User|ServicePrincipal> <principal ID> <role> <scope>
 assign_role() {
