@@ -12,8 +12,16 @@ services:
         target: /etc/caddy
         read_only: true
     ports:
-      - ${HTTP_PORT:?}:${HTTP_PORT:?}
-      - ${HTTPS_PORT:?}:${HTTPS_PORT:?}
+      - mode: ingress
+        target: ${HTTP_PORT:?}
+        host_ip: ${HOST_IP:?}
+        published: ${HTTP_PORT:?}
+        protocol: tcp
+      - mode: ingress
+        target: ${HTTPS_PORT:?}
+        host_ip: ${HOST_IP:?}
+        published: ${HTTPS_PORT:?}
+        protocol: tcp
     networks:
       default:
         aliases:
@@ -38,7 +46,11 @@ services:
         "--query.max-samples=1000000",
       ]
     ports:
-      - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"
+      - mode: ingress
+        target: 9090
+        host_ip: ${HOST_IP:?}
+        published: ${PROMETHEUS_PORT:?}
+        protocol: tcp
     volumes:
       - type: bind
         source: ./src/prometheus
@@ -60,7 +72,11 @@ services:
   grafana:
     image: dhi.io/grafana:13.3@sha256:3cad220a6f4cf6fc7be25f47a48f4d13ef2acb46bb24a4394e9358e77458a209
     ports:
-      - "${HOST_IP:?}:${GRAFANA_PORT:?}:3000"
+      - mode: ingress
+        target: 3000
+        host_ip: ${HOST_IP:?}
+        published: ${GRAFANA_PORT:?}
+        protocol: tcp
     volumes:
       - type: bind
         source: ./src/grafana/provisioning
