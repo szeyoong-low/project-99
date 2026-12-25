@@ -26,7 +26,7 @@
 
 4. Run `docker compose up -d` from the project root. **DO NOT** run `docker compose down` with the `-v` flag.
 
-5. Open the dashboard at `http://<HOST_IP>:<GRAFANA_PORT>/d/probes` (by default <http://127.0.0.1:3000/d/probes>). Viewing needs no login, but editing does (see [Dashboards](#dashboards)). Prometheus has no login at all, so keep `HOST_IP` on localhost.
+5. Open the dashboard at `http://<HOST_IP>:<GRAFANA_PORT>/d/imperial-doc-services` (by default <http://127.0.0.1:3000/d/imperial-doc-services>). Viewing needs no login, but editing does (see [Dashboards](#dashboards)). Prometheus has no login at all, so keep `HOST_IP` on localhost.
 
 ## Development
 

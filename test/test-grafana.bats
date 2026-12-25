@@ -31,7 +31,7 @@ REFUSED="401 Unauthorized|$FORBIDDEN"
 JSON_HEADER=(--header "Content-Type: application/json")
 
 NAMESPACE=default
-DASHBOARD_NAME=probes
+DASHBOARD_NAME=imperial-doc-services
 DASHBOARDS="$BASE_URL/apis/dashboard.grafana.app/v2/namespaces/$NAMESPACE/dashboards"
 
 @test "http redirects to https" {
@@ -39,7 +39,7 @@ DASHBOARDS="$BASE_URL/apis/dashboard.grafana.app/v2/namespaces/$NAMESPACE/dashbo
   grep -qF "Location: $BASE_URL/" <<<"$output"
 }
 
-@test "anonymous GET of the Probes dashboard returns 200" {
+@test "anonymous GET of the Imperial DoC services dashboard returns 200" {
   assert_status "$SUCCESS" "$DASHBOARDS/$DASHBOARD_NAME"
 }
 

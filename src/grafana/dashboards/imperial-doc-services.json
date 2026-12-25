@@ -2,7 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "probes"
+    "name": "imperial-doc-services"
   },
   "spec": {
     "annotations": [
@@ -520,7 +520,7 @@
       "timezone": "Europe/London",
       "to": "now"
     },
-    "title": "Probes",
+    "title": "Imperial DoC services",
     "variables": []
   }
 }
