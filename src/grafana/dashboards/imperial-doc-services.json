@@ -428,7 +428,7 @@
                   "showLineNumbers": false,
                   "showMiniMap": false
                 },
-                "content": "- The colour scheme is just for illustration and does not correspond to an SLO.\n- Figures are partial until monitoring runs 24/7.",
+                "content": "- The colour scheme is just for illustration and does not correspond to an SLO.\n- 24/7 monitoring began on 25 December 2026. DoC services are probed from an Azure Virtual Machine in the Denmark East region.",
                 "mode": "markdown"
               }
             },
