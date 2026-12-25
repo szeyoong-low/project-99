@@ -23,7 +23,10 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # compose.yaml requires these variables; the example values suit CI.
-      - run: cp .env.example .env
+      - run: cp .env.development .env
+
+      # A throwaway Grafana admin password, at the path .env.development names.
+      - run: openssl rand -base64 32 > .grafana_admin_password.txt
 
       - run: scripts/check-config.sh
 

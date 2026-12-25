@@ -2,3 +2,8 @@
 
 # Discussions with Claude that I use as a guided learning journey
 .implement-learn
+
+.grafana_admin_password.txt
+
+# OpenTofu's downloaded providers
+.terraform/

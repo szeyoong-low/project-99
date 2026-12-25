@@ -1,9 +1,37 @@
 # Pre: must first authenticate to container registry via `docker login dhi.io`
 # Pre: must supply environment variables through `.env` file
 
-name: project-99
+name: doc-status
 
 services:
+  caddy:
+    image: dhi.io/caddy:2.11@sha256:30e5d672d8445178f6781ea16521bafaf672c40119bd866b22372c977441794a
+    volumes:
+      - type: bind
+        source: ./src/caddy
+        target: /etc/caddy
+        read_only: true
+    ports:
+      - mode: ingress
+        target: ${HTTP_PORT:?}
+        host_ip: ${HOST_IP:?}
+        published: ${HTTP_PORT:?}
+        protocol: tcp
+      - mode: ingress
+        target: ${HTTPS_PORT:?}
+        host_ip: ${HOST_IP:?}
+        published: ${HTTPS_PORT:?}
+        protocol: tcp
+    networks:
+      default:
+        aliases:
+          - ${LOCAL_DOMAIN:?}
+    environment:
+      HTTP_PORT: ${HTTP_PORT:?}
+      HTTPS_PORT: ${HTTPS_PORT:?}
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+      LOCAL_DOMAIN: ${LOCAL_DOMAIN:?}
+
   prometheus:
     image: dhi.io/prometheus:3.17.0@sha256:187fe25def08739cb51d06fe48de208d757d2d70f8b12a49abe72be2a1a05e38
     command:
@@ -11,13 +39,30 @@ services:
         "--config.file=/etc/prometheus/prometheus.yml",
         "--storage.tsdb.path=/var/prometheus",
         "--storage.tsdb.retention.time=90d",
+        "--web.external-url=https://${SITE_DOMAIN:?}/prometheus/",
+        "--web.route-prefix=/",
+        "--query.max-concurrency=2",
+        "--query.timeout=30s",
+        "--query.max-samples=1000000",
       ]
     ports:
-      - "${HOST_IP:?}:${PROMETHEUS_PORT:?}:9090"
+      - mode: ingress
+        target: 9090
+        host_ip: ${HOST_IP:?}
+        published: ${PROMETHEUS_PORT:?}
+        protocol: tcp
     volumes:
-      - ./src/prometheus:/etc/prometheus:ro
-      - ./test/prometheus:/test/prometheus:ro
-      - prometheus-data:/var/prometheus
+      - type: bind
+        source: ./src/prometheus
+        target: /etc/prometheus
+        read_only: true
+      - type: bind
+        source: ./test/prometheus
+        target: /test/prometheus
+        read_only: true
+      - type: volume
+        source: prometheus-data
+        target: /var/prometheus
 
   blackbox:
     image: dhi.io/blackbox-exporter:0.30.0@sha256:de9c85456deb9eacbad258e61e20d7b40cdb60fdb889d8784cf91bc94b5fec3a
@@ -27,16 +72,31 @@ services:
   grafana:
     image: dhi.io/grafana:13.3@sha256:3cad220a6f4cf6fc7be25f47a48f4d13ef2acb46bb24a4394e9358e77458a209
     ports:
-      - "${HOST_IP:?}:${GRAFANA_PORT:?}:3000"
+      - mode: ingress
+        target: 3000
+        host_ip: ${HOST_IP:?}
+        published: ${GRAFANA_PORT:?}
+        protocol: tcp
     volumes:
-      - ./src/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./src/grafana/dashboards:/etc/grafana/dashboards:ro
+      - type: bind
+        source: ./src/grafana/provisioning
+        target: /etc/grafana/provisioning
+        read_only: true
+      - type: bind
+        source: ./src/grafana/dashboards
+        target: /etc/grafana/dashboards
+        read_only: true
       # No Docker volume: every recreate starts from the files alone.
       # Unexported UI saves are lost on any recreate.
       # Credentials come from config, never from tokens created in the UI.
     environment:
-      - GF_AUTH_ANONYMOUS_ENABLED=true
-      - GF_AUTH_ANONYMOUS_ORG_ROLE=Editor
+      GF_AUTH_ANONYMOUS_ENABLED: true
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: false
+      GF_SECURITY_ADMIN_PASSWORD: $$__file{/run/secrets/grafana_admin_password}
+      GF_SERVER_ROOT_URL: https://${SITE_DOMAIN:?}/
+    secrets:
+      - grafana_admin_password
 
   # gcx merges every config file that exists, from lowest to highest priority:
   #   1. system:     $XDG_CONFIG_DIRS/gcx/config.yaml
@@ -57,13 +117,13 @@ services:
     working_dir: /tmp
     environment:
       # Docker would set HOME=/, where gcx can't create .config/gcx/.
-      - HOME=/tmp
+      HOME: /tmp
       # Fixed by the Compose network, not by the host, so not in .env.
-      # No credentials: anonymous Editor can read dashboards.
-      - GRAFANA_SERVER=http://grafana:3000
+      # No credentials: anonymous Viewer can read dashboards.
+      GRAFANA_SERVER: http://grafana:3000
       # Self-hosted Grafana needs an org; anonymous users are in org 1.
-      - GRAFANA_ORG_ID=1
-      - GCX_TELEMETRY=disabled
+      GRAFANA_ORG_ID: 1
+      GCX_TELEMETRY: disabled
 
   jq:
     image: ghcr.io/jqlang/jq:1.8.1@sha256:4f34c6d23f4b1372ac789752cc955dc67c2ae177eb1b5860b75cdc5091ce6f91
@@ -73,10 +133,36 @@ services:
     image: bats/bats:1.14.0@sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f
     profiles: [test]
     volumes:
-      - ./test:/test:ro
+      - type: bind
+        source: ./test
+        target: /test
+        read_only: true
     # Pass args to entrypoint. Given a directory, Bats runs every
     # .bats file inside
     command: /test
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+    secrets:
+      - grafana_admin_password
+
+  # Run by scripts/check-config.sh, for checks that need no credentials.
+  # `plan` and `apply` run on the host instead: the azurerm provider's CLI
+  # login needs `az`, which this image doesn't have.
+  tofu:
+    build: ./infra
+    profiles: [infra]
+    working_dir: /infra
+    environment:
+      # The host user has no account in the image, so no home folder either.
+      HOME: /tmp
+    volumes:
+      - type: bind
+        source: ./infra
+        target: /infra
 
 volumes:
   prometheus-data:
+
+secrets:
+  grafana_admin_password:
+    file: ${GRAFANA_ADMIN_PASSWORD_FILE:?}

@@ -6,7 +6,7 @@ modules:
       method: GET
       follow_redirects: false
       headers:
-        User-Agent: project-99
+        User-Agent: doc-status
       fail_if_body_not_matches_regexp:
         - "<title>Sign in · GitLab</title>"
 

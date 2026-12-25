@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Integration tests for grafana with its data source configured.
+# Integration tests for grafana with its data source configured and public API.
 # Run with scripts/run-tests.sh, which starts the stack and runs Bats
 # in a container on the Compose network.
 
@@ -23,4 +23,51 @@ data_source_healthy() {
 
 @test "grafana connected to prometheus" {
   poll_until data_source_healthy prometheus
+}
+
+# Public interface smoke test, through Caddy
+
+REFUSED="401 Unauthorized|$FORBIDDEN"
+JSON_HEADER=(--header "Content-Type: application/json")
+
+NAMESPACE=default
+DASHBOARD_NAME=probes
+DASHBOARDS="$BASE_URL/apis/dashboard.grafana.app/v2/namespaces/$NAMESPACE/dashboards"
+
+@test "http redirects to https" {
+  assert_status "$REDIRECT" "http://${SITE_DOMAIN:?}/"
+  grep -qF "Location: $BASE_URL/" <<<"$output"
+}
+
+@test "anonymous GET of the Probes dashboard returns 200" {
+  assert_status "$SUCCESS" "$DASHBOARDS/$DASHBOARD_NAME"
+}
+
+@test "anonymous creation of a dashboard is refused" {
+  assert_status "$REFUSED" "$DASHBOARDS" "${JSON_HEADER[@]}" \
+    --post-data '{
+      "apiVersion": "dashboard.grafana.app/v2",
+      "kind": "Dashboard",
+      "metadata": {"name": "test"},
+      "spec": {"title": "test"}
+    }'
+}
+
+@test "logging in as admin with the password admin fails" {
+  assert_status "$REFUSED" "$BASE_URL/login" "${JSON_HEADER[@]}" \
+    --post-data '{"user":"admin","password":"admin"}'
+}
+
+# Note: this test only works locally as the remote instance is given a different
+# password.
+@test "logging in as admin with the password from the secret file succeeds" {
+  local password
+  password=$(</run/secrets/grafana_admin_password)
+  assert_status "$SUCCESS" "$BASE_URL/login" "${JSON_HEADER[@]}" \
+    --post-data "{\"user\":\"admin\",\"password\":\"$password\"}"
+}
+
+@test "signing up is refused" {
+  assert_status "$REFUSED" "$BASE_URL/api/user/signup" "${JSON_HEADER[@]}" \
+    --post-data '{"email":"test@example.com"}'
 }

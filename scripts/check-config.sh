@@ -22,6 +22,27 @@ if grep -nE '^[^#]*@' "${rules[@]}" >&2; then
     exit 1
 fi
 
+production_config=$(docker compose --env-file .env.production config --format json)
+
+assert_production() {
+    local message=$1 filter=$2
+    docker compose run --rm -T --no-deps jq -e "$filter" \
+        <<<"$production_config" >/dev/null ||
+        { echo "error: in production, $message" >&2; exit 1; }
+}
+
+assert_production "only Caddy may publish ports, 80 and 443" '
+    [.services | to_entries[] | .key as $s | .value.ports[]? | "\($s):\(.published)"]
+    | sort == ["caddy:443", "caddy:80"]'
+
+assert_production "data must be strict bind mounts on the data disk" '
+    [.services[].volumes[]? | select(.source | startswith("/data/"))]
+    | (map(.source) | sort) == ["/data/caddy", "/data/prometheus"]
+      and all(.bind.create_host_path == false)'
+
+docker compose run --rm --no-deps \
+    caddy validate --config /etc/caddy/Caddyfile
+
 docker compose run --rm --no-deps \
     --entrypoint promtool prometheus \
     check config --lint-fatal \
@@ -40,3 +61,15 @@ docker compose run --rm --no-deps \
     --entrypoint promtool prometheus \
     test rules \
     "${tests[@]/#test\/prometheus/\/test\/prometheus}"
+
+# Each run is a new container, but .terraform/ stays in infra/ between runs.
+# Runs as the host user, so that they own .terraform/.
+# --build, because `run` alone never rebuilds after a Dockerfile change.
+tofu() {
+    docker compose run --rm --build --user "$(id -u):$(id -g)" tofu "$@"
+}
+
+tofu fmt -check -diff -recursive
+# Validating needs the providers but not the state, so no credentials.
+tofu init -backend=false -input=false -lockfile=readonly
+tofu validate
