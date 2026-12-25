@@ -6,6 +6,8 @@ set -euo pipefail
 #
 # Pre: must be run from project root, with the stack up.
 
+source ./scripts/utility.sh
+
 OUT_DIR="${1:-./src/grafana/dashboards}"
 
 # gcx writes into a scratch folder first, so a failed export leaves OUT_DIR
@@ -16,7 +18,7 @@ CONTAINER_STAGE=/tmp/out
 
 # As the host user, so the files aren't owned by the image's user.
 # --include-managed: provisioned dashboards are skipped without it.
-docker compose run --rm --no-deps \
+docker_run_onetime \
     -v "$HOST_STAGE:$CONTAINER_STAGE" \
     -u "$(id -u):$(id -g)" \
     gcx resources pull dashboards --include-managed \
@@ -38,7 +40,7 @@ fi
 # scratch folder: a failed jq must not leave an empty file in OUT_DIR.
 mkdir "$HOST_STAGE/filtered"
 for f in "${files[@]}"; do
-    docker compose run --rm --no-deps -T jq \
+    docker_run_onetime -T jq \
         'del(.metadata.annotations, .metadata.labels, .metadata.namespace)' \
         <"$f" >"$HOST_STAGE/filtered/$(basename "$f")"
 done
