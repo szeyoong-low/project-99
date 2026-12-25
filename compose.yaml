@@ -141,7 +141,7 @@ services:
     # .bats file inside
     command: /test
     environment:
-      LOCAL_DOMAIN: ${LOCAL_DOMAIN:?}
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
     secrets:
       - grafana_admin_password
 
