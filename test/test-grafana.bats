@@ -58,6 +58,8 @@ DASHBOARDS="$BASE_URL/apis/dashboard.grafana.app/v2/namespaces/$NAMESPACE/dashbo
     --post-data '{"user":"admin","password":"admin"}'
 }
 
+# Note: this test only works locally as the remote instance is given a different
+# password.
 @test "logging in as admin with the password from the secret file succeeds" {
   local password
   password=$(</run/secrets/grafana_admin_password)
