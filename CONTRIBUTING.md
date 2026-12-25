@@ -78,6 +78,16 @@ tofu plan
 
 Read the plan before any `tofu apply`. Any edit to `cloud-init.yml` replaces the VM. That takes Production down for a few minutes, but keeps the data disk and the IP address.
 
+### Deployment
+
+Merging to `master` deploys to Production, with no manual steps. `.github/workflows/deploy.yml` runs `tofu apply`, then deploys the merged commit to the VM. The apply runs without asking, so run `tofu plan` before you merge a change to `infra/`.
+
+The pipeline relies on these settings, made by hand in the GitHub UI:
+
+- **The `production` environment** (Settings → Environments) allows deployments only from `master`. Azure trusts only jobs that use this environment, so no pull request or other branch can deploy.
+- **The `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` variables** (Settings → Secrets and variables → Actions → Variables) identify the deploy identity. They are not secrets.
+- **The `lint-and-test` check** from `.github/workflows/ci.yml` must pass before a pull request can merge into `master` (Settings → Rules → Rulesets → `prod protection`). If you rename that job, update the ruleset too, or pull requests will wait forever for the old name.
+
 ### Git hooks
 
 Before each push, a hook checks the config and runs the integration tests. It is managed by [lefthook](https://lefthook.dev/).
