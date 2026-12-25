@@ -16,10 +16,10 @@ services:
         aliases:
           - ${LOCAL_DOMAIN:?}
     environment:
-      - HTTP_PORT=${HTTP_PORT:?}
-      - HTTPS_PORT=${HTTPS_PORT:?}
-      - SITE_DOMAIN=${SITE_DOMAIN:?}
-      - LOCAL_DOMAIN=${LOCAL_DOMAIN:?}
+      HTTP_PORT: ${HTTP_PORT:?}
+      HTTPS_PORT: ${HTTPS_PORT:?}
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+      LOCAL_DOMAIN: ${LOCAL_DOMAIN:?}
 
   prometheus:
     image: dhi.io/prometheus:3.17.0@sha256:187fe25def08739cb51d06fe48de208d757d2d70f8b12a49abe72be2a1a05e38
@@ -57,11 +57,11 @@ services:
       # Unexported UI saves are lost on any recreate.
       # Credentials come from config, never from tokens created in the UI.
     environment:
-      - GF_AUTH_ANONYMOUS_ENABLED=true
-      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
-      - GF_USERS_ALLOW_SIGN_UP=false
-      - GF_SECURITY_ADMIN_PASSWORD=$$__file{/run/secrets/grafana_admin_password}
-      - GF_SERVER_ROOT_URL=https://${SITE_DOMAIN:?}/
+      GF_AUTH_ANONYMOUS_ENABLED: true
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: false
+      GF_SECURITY_ADMIN_PASSWORD: $$__file{/run/secrets/grafana_admin_password}
+      GF_SERVER_ROOT_URL: https://${SITE_DOMAIN:?}/
     secrets:
       - grafana_admin_password
 
@@ -84,13 +84,13 @@ services:
     working_dir: /tmp
     environment:
       # Docker would set HOME=/, where gcx can't create .config/gcx/.
-      - HOME=/tmp
+      HOME: /tmp
       # Fixed by the Compose network, not by the host, so not in .env.
       # No credentials: anonymous Viewer can read dashboards.
-      - GRAFANA_SERVER=http://grafana:3000
+      GRAFANA_SERVER: http://grafana:3000
       # Self-hosted Grafana needs an org; anonymous users are in org 1.
-      - GRAFANA_ORG_ID=1
-      - GCX_TELEMETRY=disabled
+      GRAFANA_ORG_ID: 1
+      GCX_TELEMETRY: disabled
 
   jq:
     image: ghcr.io/jqlang/jq:1.8.1@sha256:4f34c6d23f4b1372ac789752cc955dc67c2ae177eb1b5860b75cdc5091ce6f91
@@ -105,8 +105,7 @@ services:
     # .bats file inside
     command: /test
     environment:
-      - LOCAL_DOMAIN=${LOCAL_DOMAIN:?}
-
+      LOCAL_DOMAIN: ${LOCAL_DOMAIN:?}
     secrets:
       - grafana_admin_password
 
@@ -119,7 +118,7 @@ services:
     working_dir: /infra
     environment:
       # The host user has no account in the image, so no home folder either.
-      - HOME=/tmp
+      HOME: /tmp
     volumes:
       - ./infra:/infra
 
